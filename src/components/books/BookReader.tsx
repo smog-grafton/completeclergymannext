@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 
-import type { Book, BookChapter, RichTextBlock } from "@/types";
+import type { Book, BookChapter } from "@/types";
 import { accountFetch } from "@/lib/accountApi";
+import { richTextBlocksFromHtml } from "@/lib/laravelContentRepository";
 
-import { RichText } from "./StickyBookOverview";
+import { RichText } from "@/components/page/RichText";
 import styles from "./books.module.css";
 
 export interface BookReaderProps {
@@ -49,7 +50,8 @@ export function BookReader({ book, initialChapter = 1, className, preview = fals
           number: chapter.number,
           title: chapter.title,
           summary: chapter.summary ?? "",
-          body: htmlBlocks(chapter.body),
+          body: richTextBlocksFromHtml(chapter.body),
+          bodyHtml: chapter.body,
           estimatedReadingMinutes: chapter.estimatedReadingMinutes ?? 0,
           isSample: Boolean(chapter.isSample),
         }));
@@ -124,7 +126,7 @@ export function BookReader({ book, initialChapter = 1, className, preview = fals
         <p className={styles.readerChapterNumber}>Chapter {chapter.number}</p>
         <h2>{chapter.title}</h2>
         {chapter.summary ? <p className={styles.readerSummary}>{chapter.summary}</p> : null}
-        <RichText blocks={chapter.body} />
+        <RichText blocks={chapter.body} html={chapter.bodyHtml} />
       </article>
       <footer className={styles.readerFooter}>
         <button
@@ -150,18 +152,3 @@ export function BookReader({ book, initialChapter = 1, className, preview = fals
 }
 
 export type { BookChapter };
-
-function htmlBlocks(value?: string): RichTextBlock[] {
-  if (!value) return [];
-  const matches = value.matchAll(/<(h[2-4]|p|blockquote|ul|ol)[^>]*>([\s\S]*?)<\/\1>/gi);
-  const blocks: RichTextBlock[] = [];
-  for (const match of matches) {
-    const tag = match[1].toLowerCase();
-    const text = match[2].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
-    if (tag.startsWith("h")) blocks.push({ type: "heading", level: Number(tag[1]) as 2 | 3, text });
-    else if (tag === "blockquote") blocks.push({ type: "quote", text });
-    else if (tag === "ul" || tag === "ol") blocks.push({ type: "list", items: [...match[2].matchAll(/<li[^>]*>([\s\S]*?)<\/li>/gi)].map((item) => item[1].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()) });
-    else blocks.push({ type: "paragraph", text });
-  }
-  return blocks.length ? blocks : [{ type: "paragraph", text: value.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim() }];
-}

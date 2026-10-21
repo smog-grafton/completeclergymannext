@@ -33,7 +33,7 @@ export default async function ArticleDetailPage({ params }: { params: Promise<{ 
           <p className="eyebrow">Article · {article.category.name}</p>
           <h1 className="detail-title">{article.title}</h1>
           {article.subtitle ? <p className="detail-subtitle">{article.subtitle}</p> : null}
-          <AuthorMeta author={toEditorialAuthor(article.author)} publishedAt={article.publishedAt} readingTime={article.readingTimeMinutes} />
+          <AuthorMeta author={toEditorialAuthor(article.author)} publishedAt={article.publishedAt} readingTime={article.contentFormat === "pdf" ? undefined : article.readingTimeMinutes} />
           <div className="metadata" style={{ marginTop: 18 }}><span>{languageLabel(article.language)}</span><span>{dateLabel(article.publishedAt)}</span><span>{article.topics.map((topic) => topic.name).join(", ")}</span></div>
         </header>
         <figure style={{ margin: "0 auto 48px", width: "min(1020px, var(--content-width))" }}>
@@ -41,7 +41,7 @@ export default async function ArticleDetailPage({ params }: { params: Promise<{ 
         </figure>
         <div className="reading-width">
           {article.hasMedia ? <MediaPlaybackGate manifestEndpoint={`/articles/${encodeURIComponent(article.slug)}`} title={`Listen to ${article.title}`} artwork={article.coverImage.url} artist={article.author.name} kind="audio" /> : null}
-          <div className="prose" style={{ marginTop: article.hasMedia ? 42 : 0 }}><RichText blocks={article.body} className="" /></div>
+          {article.contentFormat !== "pdf" ? <div className="prose" style={{ marginTop: article.hasMedia ? 42 : 0 }}><RichText blocks={article.body} html={article.bodyHtml} className="" /></div> : <section className="surface-panel" style={{ marginTop: article.hasMedia ? 42 : 0 }}><p className="eyebrow">PDF article</p><h2 style={{ marginTop: 0 }}>Read this article in the PDF reader</h2><p>{article.excerpt}</p><Link className="button" href={`/articles/${article.slug}/read`}>Read PDF article</Link></section>}
           <div className="rule" />
           <div className="surface-panel">
             <p className="eyebrow">About the author</p>
@@ -49,8 +49,7 @@ export default async function ArticleDetailPage({ params }: { params: Promise<{ 
             <p style={{ margin: 0, color: "var(--ink-soft)" }}>{article.author.shortBio}</p>
           </div>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginTop: 26 }}>
-            {article.pdfUrl ? <a className="button--secondary" href={article.pdfUrl}>View original PDF</a> : null}
-            {article.pdfUrl ? <a className="button--quiet" href={article.pdfUrl} download>Download PDF →</a> : null}
+            {article.hasPdf ? <Link className="button--secondary" href={`/articles/${article.slug}/read`}>{article.contentFormat === "written_and_pdf" ? "Read PDF edition" : "Open PDF reader"}</Link> : null}
             <Link className="button--quiet" href={`/search?q=${encodeURIComponent(article.title)}`}>Share this article →</Link>
           </div>
         </div>

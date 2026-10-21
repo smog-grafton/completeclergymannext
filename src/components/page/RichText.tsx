@@ -1,11 +1,17 @@
 import type { RichTextBlock } from "@/types";
+import { safeRichHtml } from "@/lib/editorialContent";
 
 interface RichTextProps {
   blocks: RichTextBlock[];
+  html?: string | null;
   className?: string;
 }
 
-export function RichText({ blocks, className = "prose" }: RichTextProps) {
+export function RichText({ blocks, html, className = "prose" }: RichTextProps) {
+  if (html !== undefined) {
+    return <div className={className} dangerouslySetInnerHTML={{ __html: safeRichHtml(html) }} />;
+  }
+
   return (
     <div className={className}>
       {blocks.map((block, index) => {

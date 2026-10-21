@@ -137,13 +137,17 @@ export interface Article extends BaseModel {
   subtitle?: string;
   excerpt: string;
   body: RichTextBlock[];
+  bodyHtml?: string;
   coverImage: MediaAsset;
   authorId: number;
   categoryId: number;
   topicIds: number[];
   language: ContentLanguageCode;
   publishedAt: IsoDateString;
-  pdfUrl?: string;
+  contentFormat?: "written" | "pdf" | "written_and_pdf";
+  hasPdf?: boolean;
+  pdfPageCount?: number;
+  pdfFlipbookEnabled?: boolean;
   audio?: AudioAsset;
   hasMedia?: boolean;
   featured: boolean;
@@ -165,6 +169,7 @@ export interface Message extends BaseModel {
   title: string;
   excerpt: string;
   body: RichTextBlock[];
+  bodyHtml?: string;
   coverImage: MediaAsset;
   authorId: number;
   themeId?: number;
@@ -211,6 +216,9 @@ export interface BookChapter {
   title: string;
   summary: string;
   body: RichTextBlock[];
+  bodyHtml?: string;
+  startPage?: number;
+  endPage?: number;
   estimatedReadingMinutes: number;
   isSample: boolean;
   audio?: BookAudioChapter;
@@ -230,6 +238,7 @@ export interface Book extends BaseModel {
   subtitle?: string;
   shortDescription: string;
   description: RichTextBlock[];
+  descriptionHtml?: string;
   coverImage?: MediaAsset;
   coverDesign: BookCoverDesign;
   authorIds: number[];
@@ -240,6 +249,7 @@ export interface Book extends BaseModel {
   price: Money;
   accessType: "free" | "purchase" | "member";
   formats: BookFormat[];
+  reader?: { available: boolean; flipbookEnabled: boolean };
   isbn?: string;
   pageCount: number;
   chapters: BookChapter[];
@@ -268,6 +278,7 @@ export interface PodcastEpisode extends BaseModel {
   title: string;
   description: string;
   showNotes: RichTextBlock[];
+  showNotesHtml?: string;
   artwork: MediaAsset;
   hostAuthorId: number;
   guestName?: string;
@@ -303,6 +314,7 @@ export interface ClergyQuestion extends BaseModel<ModerationStatus> {
   shortQuestion: string;
   excerpt: string;
   answer: RichTextBlock[];
+  answerHtml?: string;
   categoryId: number;
   topicIds: number[];
   submittedBy: string;
@@ -347,6 +359,7 @@ export interface Event extends BaseModel<EventRegistrationStatus> {
   title: string;
   shortDescription: string;
   description: RichTextBlock[];
+  descriptionHtml?: string;
   image: MediaAsset;
   startsAt: IsoDateString;
   endsAt: IsoDateString;
@@ -531,6 +544,7 @@ export interface SitePage extends BaseModel {
   excerpt: string;
   description?: string;
   body: RichTextBlock[];
+  bodyHtml?: string;
   sections: SitePageSection[];
   sectionSubnav?: NavigationItem[];
   seo: SeoMetadata;
