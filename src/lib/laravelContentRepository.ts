@@ -12,6 +12,7 @@ import type {
   ContentRepository,
   DonationCampaign,
   EventWithRelations,
+  FooterPage,
   Hymn,
   MessageWithRelations,
   MonthlyTheme,
@@ -30,7 +31,8 @@ import { decodeEditorialEntities, plainTextFromHtml, safeRichHtml } from "@/lib/
 
 type Relation = { id?: number; name: string; slug: string; role?: string; bio?: string; photo?: string | null };
 type ApiCollection<T> = { data: T[]; meta: { current_page: number; per_page: number; total: number; last_page: number } };
-type ApiPage = { id: number; slug: string; title: string; excerpt: string; body?: string; seo?: Record<string, string>; publishedAt?: string; sections?: Array<{ id: number; key: string; title?: string; content?: { eyebrow?: string; description?: string; body_html?: string }; sortOrder: number }> };
+type ApiPage = { id: number; slug: string; title: string; navigationLabel?: string; eyebrow?: string | null; excerpt?: string | null; body?: string | null; featuredImage?: { url: string; alt?: string } | null; seo?: Record<string, string>; publishedAt?: string; updatedAt?: string; sections?: Array<{ id: number; key: string; title?: string; content?: { eyebrow?: string; description?: string; body_html?: string }; sortOrder: number }> };
+type ApiAboutPage = { page: ApiPage; section: { key: string; navigation: Array<{ id: number; label: string; slug: string | null; href: string; sortOrder: number }> } };
 type ApiSettings = { data: Record<string, unknown> };
 export type BackendSeo = {
   title?: string;
@@ -47,6 +49,13 @@ const placeholderImage = "/images/logos/logo-cleryman.png";
 const stableDate = "2026-01-05T08:00:00.000Z";
 const stamp = (id: number, date?: string) => ({ id, uuid: `laravel-${id}`, status: "published" as const, sortOrder: id, createdAt: date ?? stableDate, updatedAt: date ?? stableDate });
 const image = (url?: string | null, alt = "Complete Clergyman resource") => ({ id: url ?? `placeholder-${alt}`, url: url ?? placeholderImage, alt, width: 1774, height: 887 });
+
+export class LaravelApiError extends Error {
+  constructor(public readonly path: string, public readonly status: number | null, public readonly category: "not-found" | "unavailable" | "invalid-response") {
+    super(`Laravel API ${category}${status ? ` (${status})` : ""} for ${path}`);
+    this.name = "LaravelApiError";
+  }
+}
 
 export function richTextBlocksFromHtml(value?: string): RichTextBlock[] {
   const html = safeRichHtml(value);
@@ -75,9 +84,29 @@ const pageResult = <T, U>(source: ApiCollection<T>, map: (item: T) => U): PageRe
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   if (!apiBase) throw new Error("NEXT_PUBLIC_API_URL is required. Configure the Laravel API origin before starting the frontend.");
-  const response = await fetch(`${apiBase}/api/v1${path}`, { ...init, headers: { Accept: "application/json", ...(init?.headers ?? {}) }, next: { revalidate: 60 } });
-  if (!response.ok) throw new Error(`Laravel API request failed (${response.status}) for ${path}`);
-  return response.json() as Promise<T>;
+  let response: Response;
+  try {
+    response = await fetch(`${apiBase}/api/v1${path}`, { ...init, headers: { Accept: "application/json", ...(init?.headers ?? {}) }, next: { revalidate: 60 } });
+  } catch (error) {
+    console.error("Laravel API network failure", { path, category: "unavailable", message: error instanceof Error ? error.message : "Unknown network error" });
+    throw new LaravelApiError(path, null, "unavailable");
+  }
+  const contentType = response.headers.get("content-type") ?? "";
+  if (!response.ok) {
+    const category = response.status === 404 ? "not-found" : "unavailable";
+    console.error("Laravel API response failure", { path, status: response.status, contentType, category });
+    throw new LaravelApiError(path, response.status, category);
+  }
+  if (!contentType.includes("application/json")) {
+    console.error("Laravel API invalid content type", { path, status: response.status, contentType, category: "invalid-response" });
+    throw new LaravelApiError(path, response.status, "invalid-response");
+  }
+  try {
+    return await response.json() as T;
+  } catch {
+    console.error("Laravel API invalid JSON", { path, status: response.status, contentType, category: "invalid-response" });
+    throw new LaravelApiError(path, response.status, "invalid-response");
+  }
 }
 
 export async function getSiteSeo(): Promise<BackendSeo> {
@@ -111,14 +140,15 @@ const toPodcast = (item: any): PodcastWithRelations => ({ ...stamp(item.id, item
 const toAnswer = (item: any): ClergyQuestionWithRelations => ({ ...stamp(item.id, item.publishedAt), status: "approved", slug: item.slug, question: item.title, shortQuestion: item.title, excerpt: plainTextFromHtml(item.excerpt), answer: htmlBlocks(item.answer), answerHtml: item.answer ? safeRichHtml(item.answer) : undefined, categoryId: item.category?.id ?? 0, topicIds: (item.topics ?? []).map((entry: Relation) => entry.id ?? 0), submittedBy: "A reader", submittedCountry: "Uganda", answeredByAuthorId: item.author?.id, answerFormat: item.answerFormat ?? "written", video: item.videoUrl ? { url: item.videoUrl, provider: item.videoSourceType === "youtube" ? "youtube" : "other" } : undefined, askedAt: item.publishedAt ?? stableDate, publishedAt: item.publishedAt, featured: Boolean(item.isFeatured), seo: item.seo ?? {}, answeredBy: toAuthor(item.author), category: toCategory(item.category), topics: (item.topics ?? []).map(toTopic) });
 const toEvent = (item: any): EventWithRelations => ({ ...stamp(item.id, item.startsAt), status: "open", slug: item.slug, title: item.title, shortDescription: plainTextFromHtml(item.summary), description: htmlBlocks(item.description), descriptionHtml: item.description ? safeRichHtml(item.description) : undefined, image: image(item.image, item.title), startsAt: item.startsAt ?? stableDate, endsAt: item.endsAt ?? item.startsAt ?? stableDate, city: item.city ?? "", country: item.country ?? "", venue: item.locationName ?? "", address: item.locationAddress ?? "", capacity: item.capacity, price: item.price != null ? { amount: Number(item.price), currency: item.currency ?? "USD" } : undefined, registrationOpen: Boolean(item.registrationOpen), ticketSalesEnabled: Boolean(item.ticketSalesEnabled), ticketInstructions: item.ticketInstructions, registeredCount: 0, organiser: item.organiser ?? "Complete Clergyman", contact: item.contact ?? { name: "Events", email: "", phone: "" }, featured: Boolean(item.isFeatured), topicIds: (item.topics ?? []).map((entry: Relation) => entry.id ?? 0), seo: item.seo ?? {}, topics: (item.topics ?? []).map(toTopic) });
 const toPrayer = (item: any): PrayerRequest => ({ ...stamp(item.id, item.createdAt), status: "approved", title: item.title, category: item.category, publicDisplayName: item.publicDisplayName ?? (item.isAnonymous ? "Anonymous" : "Community member"), country: item.country ?? "", district: item.district, request: item.request, isAnonymous: Boolean(item.isAnonymous), prayerCount: item.prayerCount ?? 0, submittedAt: item.createdAt ?? stableDate, approvedAt: item.approvedAt });
-const toPage = (item: ApiPage): SitePage => ({ ...stamp(item.id, item.publishedAt), slug: item.slug, title: item.title, excerpt: plainTextFromHtml(item.excerpt), description: plainTextFromHtml(item.excerpt), body: htmlBlocks(item.body), bodyHtml: item.body ? safeRichHtml(item.body) : undefined, sections: (item.sections ?? []).map((section) => ({ id: String(section.id), key: section.key, eyebrow: section.content?.eyebrow, title: section.title, description: section.content?.description, body: htmlBlocks(section.content?.body_html), sortOrder: section.sortOrder })), seo: item.seo ?? {} });
+const toPage = (item: ApiPage, navigation: SitePage["sectionSubnav"] = undefined): SitePage => ({ ...stamp(item.id, item.updatedAt ?? item.publishedAt), slug: item.slug, eyebrow: item.eyebrow ?? undefined, title: item.title, excerpt: plainTextFromHtml(item.excerpt ?? undefined), description: plainTextFromHtml(item.excerpt ?? undefined), body: htmlBlocks(item.body ?? undefined), bodyHtml: item.body ? safeRichHtml(item.body) : undefined, sections: (item.sections ?? []).map((section) => ({ id: String(section.id), key: section.key, eyebrow: section.content?.eyebrow, title: section.title, description: section.content?.description, body: htmlBlocks(section.content?.body_html), sortOrder: section.sortOrder })), sectionSubnav: navigation, seo: item.seo ?? {} });
+const toAboutPage = (item: ApiAboutPage): SitePage => toPage(item.page, item.section.navigation.map((entry) => ({ id: String(entry.id), label: entry.label, href: entry.href, external: false })));
 
 export const laravelContentRepository: ContentRepository = {
   async getSiteConfig() { return asSiteConfig((await request<{ data: unknown }>("/site")).data); },
   async getSocialLinks() { const links = (await request<ApiSettings>("/settings")).data["site.social"] as Array<{ platform: string; label: string; url: string; enabled?: boolean }> | undefined; return (links ?? []).filter((link) => link.enabled !== false && Boolean(link.url)).map((link) => ({ platform: link.platform as "instagram" | "youtube" | "x" | "linkedin" | "website", label: link.label, href: link.url })); },
   async getNavigation(key: NavigationMenuKey) { const response = await request<{ data: { id: number; name: string; items: Array<{ id: number; label: string; description?: string; url: string; target: string; children?: any[] }> } }>(`/navigation/${key}`); const items = (entries: any[]): NavigationMenu["items"] => entries.map((entry) => ({ id: String(entry.id), label: entry.label, description: entry.description, href: entry.url, external: entry.target === "_blank", children: entry.children?.length ? items(entry.children) : undefined })); return { ...stamp(response.data.id), key, label: response.data.name, items: items(response.data.items) }; },
-  async getSitePageBySlug(slug) { return toPage((await request<{ data: ApiPage }>(`/pages/${slug}`)).data); },
-  async getAboutPages() { return (await request<{ data: ApiPage[] }>("/pages")).data.map(toPage); },
+  async getSitePageBySlug(slug) { return toPage((await request<{ data: ApiPage }>(`/pages/${encodeURIComponent(slug)}`)).data); },
+  async getFooterPages() { return (await request<{ data: Array<{ id: number; label: string; slug: string; group: string; href: string; sortOrder: number }> }>("/pages/footer")).data.map((page): FooterPage => ({ ...page, id: String(page.id) })); },
   async getAuthors() { return (await request<{ data: Relation[] }>("/catalog/authors")).data.map(toAuthor); },
   async getAuthorBySlug(slug) { return toAuthor((await request<{ data: Relation }>(`/catalog/authors/${slug}`)).data); },
   async getThemes() { return (await request<{ data: any[] }>("/monthly-themes")).data.map(toTheme); },
@@ -147,7 +177,8 @@ export const laravelContentRepository: ContentRepository = {
   async getTeamMembers() { return (await request<{ data: any[] }>("/team")).data.map((item): TeamMember => ({ ...stamp(item.id), slug: item.slug, name: item.name, role: item.role ?? "", shortBio: item.shortBio ?? "", biography: htmlBlocks(item.biography), photo: item.photo ? image(item.photo, item.name) : undefined, socialLinks: item.socialLinks ?? [], location: item.location })); },
   async getDonationCampaign() { return (await request<ApiSettings>("/settings")).data["donation.campaign"] as DonationCampaign; },
   async getCommunityOffering() { return (await request<ApiSettings>("/settings")).data["community.offering"] as CommunityOffering; },
-  async getAboutPage(slug) { return this.getSitePageBySlug(slug); },
+  async getAboutOverview() { return toAboutPage((await request<{ data: ApiAboutPage }>("/pages/about")).data); },
+  async getAboutPage(slug) { return toAboutPage((await request<{ data: ApiAboutPage }>(`/pages/about/${encodeURIComponent(slug)}`)).data); },
   async getRecentResources(limit = 8) { const [articles, messages, podcasts, answers] = await Promise.all([this.getArticles({ perPage: limit }), this.getMessages({ perPage: limit }), this.getPodcasts({ perPage: limit }), this.getClergyQuestions({ perPage: limit })]); return [...articles.data.map((item): RecentResource => ({ type: "article", title: item.title, excerpt: item.excerpt, href: `/articles/${item.slug}`, image: item.coverImage, publishedAt: item.publishedAt, authorName: item.author.name, resourceId: item.id })), ...messages.data.map((item): RecentResource => ({ type: "message", title: item.title, excerpt: item.excerpt, href: `/messages/${item.slug}`, image: item.coverImage, publishedAt: item.publishedAt, authorName: item.author.name, resourceId: item.id })), ...podcasts.data.map((item): RecentResource => ({ type: "podcast", title: item.title, excerpt: item.description, href: `/podcasts/${item.slug}`, image: item.artwork, publishedAt: item.publishedAt, authorName: item.host.name, resourceId: item.id })), ...answers.data.map((item): RecentResource => ({ type: "clergy-answer", title: item.shortQuestion, excerpt: item.excerpt, href: `/ask-the-clergy/${item.slug}`, publishedAt: item.publishedAt, authorName: item.answeredBy?.name, resourceId: item.id }))].sort((a, b) => (b.publishedAt ?? "").localeCompare(a.publishedAt ?? "")).slice(0, limit); },
   async searchResources(search, filters = {}) { if (search.trim().length < 2) return []; const response = await request<{ data: Record<string, Array<{ id: number; type: SearchResult["type"]; title: string; excerpt: string; href: string }>> }>(`/search?q=${encodeURIComponent(search)}&per_type=${filters.limit ?? 10}`); return Object.values(response.data).flatMap((items) => Array.isArray(items) ? items.map((item): SearchResult => ({ ...item, uuid: `search-${item.id}`, matchedTerms: search.toLowerCase().split(/\s+/).filter(Boolean) })) : []).filter((item) => !filters.types?.length || filters.types.includes(item.type)).slice(0, filters.limit ?? 36); },
 };

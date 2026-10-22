@@ -550,6 +550,15 @@ export interface SitePage extends BaseModel {
   seo: SeoMetadata;
 }
 
+export interface FooterPage {
+  id: string;
+  label: string;
+  slug: string;
+  group: string;
+  href: string;
+  sortOrder: number;
+}
+
 export interface ArticleFilters {
   query?: string;
   category?: string;
@@ -664,7 +673,7 @@ export interface ContentRepository {
   getSiteConfig(): Promise<SiteConfig>;
   getNavigation(menuKey: NavigationMenuKey): Promise<NavigationMenu | undefined>;
   getSitePageBySlug(slug: string): Promise<SitePage | undefined>;
-  getAboutPages(): Promise<SitePage[]>;
+  getFooterPages(): Promise<FooterPage[]>;
   getAuthors(): Promise<Author[]>;
   getAuthorBySlug(slug: string): Promise<Author | undefined>;
   getThemes(): Promise<MonthlyTheme[]>;
@@ -694,6 +703,7 @@ export interface ContentRepository {
   getTeamMembers(): Promise<TeamMember[]>;
   getDonationCampaign(): Promise<DonationCampaign>;
   getCommunityOffering(): Promise<CommunityOffering>;
+  getAboutOverview(): Promise<SitePage | undefined>;
   getAboutPage(slug: string): Promise<SitePage | undefined>;
   getRecentResources(limit?: number): Promise<RecentResource[]>;
   searchResources(query: string, filters?: SearchFilters): Promise<SearchResult[]>;

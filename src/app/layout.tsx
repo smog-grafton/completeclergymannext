@@ -51,6 +51,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
     contentRepository.getNavigation("footer-organisation"),
     contentRepository.getNavigation("footer-account"),
     contentRepository.searchResources("", { limit: 40 }),
+    contentRepository.getFooterPages(),
   ]);
   const value = <T,>(index: number, fallback: T): T => responses[index]?.status === "fulfilled" ? responses[index].value as T : fallback;
   const site = value(0, technicalSiteFallback);
@@ -63,6 +64,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   const footerOrganisation = value(7, undefined as Awaited<ReturnType<typeof contentRepository.getNavigation>>);
   const footerAccount = value(8, undefined as Awaited<ReturnType<typeof contentRepository.getNavigation>>);
   const searchResults = value(9, [] as Awaited<ReturnType<typeof contentRepository.searchResources>>);
+  const managedFooterPages = value(10, [] as Awaited<ReturnType<typeof contentRepository.getFooterPages>>);
   const brand = {
     name: site.organizationName,
     shortName: site.shortName,
@@ -76,6 +78,15 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
     { id: "organisation", label: "Organisation", links: footerOrganisation?.items ?? [] },
     { id: "account", label: "Account", links: footerAccount?.items ?? [] },
   ];
+  for (const page of managedFooterPages) {
+    const id = page.group.toLowerCase().replace(/\s+/g, "-");
+    const group = footerGroups.find((entry) => entry.id === id) ?? (() => {
+      const created = { id, label: page.group, links: [] as NonNullable<typeof footerOrganisation>["items"] };
+      footerGroups.push(created);
+      return created;
+    })();
+    group.links.push({ id: page.id, label: page.label, href: page.href, external: false });
+  }
 
   return (
     <html lang="en" className={`${sans.variable} ${editorial.variable}`}>
