@@ -6,10 +6,10 @@ import { PageIntro } from "@/components/page/PageIntro";
 import { RichText } from "@/components/page/RichText";
 import { contentRepository } from "@/lib/data";
 import { richTextBlocksFromHtml } from "@/lib/laravelContentRepository";
+import { contentMetadata } from "@/lib/siteMetadata";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
-  const theme = await contentRepository.getThemeBySlug((await params).slug);
-  return theme ? { title: theme.title, description: theme.description } : { title: "Monthly theme not found" };
+  return contentMetadata("monthly-themes", (await params).slug, "Monthly theme");
 }
 
 export default async function MonthlyThemeDetailPage({ params }: { params: Promise<{ slug: string }> }) {

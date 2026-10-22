@@ -57,7 +57,7 @@ export function PaymentCheckout({ kind, slug, title, amount, currency, donation,
     try {
       const result = await accountJson<{ data: PaymentPayload }>(`/payments/${encodeURIComponent(current.reference)}/status?token=${encodeURIComponent(current.statusToken)}`);
       setPayment((old) => old ? { ...old, ...result.data } : result.data);
-      if (result.data.status === "paid") { setState("paid"); onPaid?.(); }
+      if (result.data.status === "paid") { setState("paid"); router.refresh(); onPaid?.(); }
       if (result.data.status === "failed") setState("failed");
     } catch { /* A temporary reconciliation delay must not present a false failure. */ }
   }
@@ -94,7 +94,7 @@ export function PaymentCheckout({ kind, slug, title, amount, currency, donation,
         try {
           const result = await accountJson<{ data: PaymentPayload }>(`/payments/${encodeURIComponent(created.reference)}/verify`, { method: "POST", body: JSON.stringify({ transaction_id, token: created.statusToken }) });
           setPayment(result.data); setState(result.data.status === "paid" ? "paid" : result.data.status === "failed" ? "failed" : "awaiting");
-          if (result.data.status === "paid") onPaid?.();
+          if (result.data.status === "paid") { router.refresh(); onPaid?.(); }
         } catch (reason) { setError(reason instanceof Error ? reason.message : "We could not verify this payment yet."); setState("awaiting"); }
       }, onclose: () => setState("awaiting") });
     };

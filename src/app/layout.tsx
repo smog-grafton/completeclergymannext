@@ -4,6 +4,7 @@ import { Footer, SiteHeader } from "@/components/layout";
 import { MediaPlaybackProvider } from "@/components/media";
 import { AccountAuthProvider } from "@/components/account/AccountAuthProvider";
 import { contentRepository } from "@/lib/data";
+import { siteMetadata, technicalSiteFallback } from "@/lib/siteMetadata";
 import "./globals.css";
 
 // Site chrome, navigation, metadata, and pages are managed in Laravel. Render
@@ -25,19 +26,12 @@ const editorial = Libre_Baskerville({
 });
 
 export async function generateMetadata(): Promise<Metadata> {
-  const site = await contentRepository.getSiteConfig();
-  const seo = site.defaultSeo;
-  const image = seo.image?.url ?? "/images/logos/logo-cleryman.png";
-
-  return {
-    metadataBase: new URL(site.domain),
-    title: { default: seo.title ?? site.organizationName, template: "%s | " + site.organizationName },
-    description: seo.description ?? site.description,
-    alternates: { canonical: seo.canonicalPath ?? "/" },
-    openGraph: { type: "website", siteName: site.organizationName, locale: "en_UG", images: [{ url: image, alt: site.logoMarkLabel }] },
-    twitter: { card: "summary_large_image", title: seo.title ?? site.organizationName, description: seo.description ?? site.description, images: [image] },
-    robots: { index: true, follow: true },
-  };
+  const [metadata, site] = await Promise.all([
+    siteMetadata(),
+    contentRepository.getSiteConfig().catch(() => technicalSiteFallback),
+  ]);
+  const title = typeof metadata.title === "string" ? metadata.title : site.organizationName;
+  return { ...metadata, title: { default: title, template: `%s | ${site.organizationName}` } };
 }
 
 export const viewport: Viewport = {
@@ -46,7 +40,7 @@ export const viewport: Viewport = {
 };
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  const [site, socialLinks, primary, features, drawer, footerExplore, footerFeatures, footerOrganisation, footerAccount, searchResults] = await Promise.all([
+  const responses = await Promise.allSettled([
     contentRepository.getSiteConfig(),
     contentRepository.getSocialLinks(),
     contentRepository.getNavigation("primary"),
@@ -58,6 +52,17 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
     contentRepository.getNavigation("footer-account"),
     contentRepository.searchResources("", { limit: 40 }),
   ]);
+  const value = <T,>(index: number, fallback: T): T => responses[index]?.status === "fulfilled" ? responses[index].value as T : fallback;
+  const site = value(0, technicalSiteFallback);
+  const socialLinks = value(1, [] as Awaited<ReturnType<typeof contentRepository.getSocialLinks>>);
+  const primary = value(2, undefined as Awaited<ReturnType<typeof contentRepository.getNavigation>>);
+  const features = value(3, undefined as Awaited<ReturnType<typeof contentRepository.getNavigation>>);
+  const drawer = value(4, undefined as Awaited<ReturnType<typeof contentRepository.getNavigation>>);
+  const footerExplore = value(5, undefined as Awaited<ReturnType<typeof contentRepository.getNavigation>>);
+  const footerFeatures = value(6, undefined as Awaited<ReturnType<typeof contentRepository.getNavigation>>);
+  const footerOrganisation = value(7, undefined as Awaited<ReturnType<typeof contentRepository.getNavigation>>);
+  const footerAccount = value(8, undefined as Awaited<ReturnType<typeof contentRepository.getNavigation>>);
+  const searchResults = value(9, [] as Awaited<ReturnType<typeof contentRepository.searchResources>>);
   const brand = {
     name: site.organizationName,
     shortName: site.shortName,

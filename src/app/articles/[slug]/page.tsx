@@ -9,16 +9,10 @@ import { RichText } from "@/components/page/RichText";
 import { toArticleResource, toEditorialAuthor } from "@/components/page/adapters";
 import { contentRepository } from "@/lib/data";
 import { dateLabel, languageLabel } from "@/lib/route-utils";
+import { contentMetadata } from "@/lib/siteMetadata";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
-  const article = await contentRepository.getArticleBySlug((await params).slug);
-  if (!article) return { title: "Article not found" };
-  return {
-    title: article.seo.title ?? article.title,
-    description: article.seo.description ?? article.excerpt,
-    alternates: { canonical: article.seo.canonicalPath ?? `/articles/${article.slug}` },
-    openGraph: { images: article.coverImage.url ? [{ url: article.coverImage.url, alt: article.coverImage.alt }] : [] },
-  };
+  return contentMetadata("articles", (await params).slug, "Article");
 }
 
 export default async function ArticleDetailPage({ params }: { params: Promise<{ slug: string }> }) {

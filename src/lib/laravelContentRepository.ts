@@ -32,6 +32,15 @@ type Relation = { id?: number; name: string; slug: string; role?: string; bio?: 
 type ApiCollection<T> = { data: T[]; meta: { current_page: number; per_page: number; total: number; last_page: number } };
 type ApiPage = { id: number; slug: string; title: string; excerpt: string; body?: string; seo?: Record<string, string>; publishedAt?: string; sections?: Array<{ id: number; key: string; title?: string; content?: { eyebrow?: string; description?: string; body_html?: string }; sortOrder: number }> };
 type ApiSettings = { data: Record<string, unknown> };
+export type BackendSeo = {
+  title?: string;
+  description?: string;
+  keywords?: string[];
+  canonical?: string;
+  robots?: string;
+  openGraph?: { title?: string; description?: string; image?: string | null; type?: string; url?: string };
+  twitter?: { title?: string; description?: string; image?: string | null; card?: "summary" | "summary_large_image" };
+};
 
 const apiBase = process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "");
 const placeholderImage = "/images/logos/logo-cleryman.png";
@@ -71,6 +80,23 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return response.json() as Promise<T>;
 }
 
+export async function getSiteSeo(): Promise<BackendSeo> {
+  return (await request<{ data: BackendSeo }>("/seo")).data;
+}
+
+export async function getContentSeo(type: string, slug: string): Promise<BackendSeo> {
+  return (await request<{ data: BackendSeo }>(`/seo/${encodeURIComponent(type)}/${encodeURIComponent(slug)}`)).data;
+}
+
+function asSiteConfig(value: unknown): ContentRepository extends { getSiteConfig(): Promise<infer T> } ? T : never {
+  if (!value || typeof value !== "object") throw new Error("The site configuration response did not contain a public site contract.");
+  const site = value as Record<string, unknown>;
+  if (typeof site.organizationName !== "string" || typeof site.domain !== "string" || !site.footer || !site.defaultSeo) {
+    throw new Error("The site configuration response is incomplete.");
+  }
+  return site as unknown as ContentRepository extends { getSiteConfig(): Promise<infer T> } ? T : never;
+}
+
 const query = (filters: object) => {
   const params = new URLSearchParams();
   Object.entries(filters).forEach(([key, value]) => value !== undefined && value !== false && params.set(key === "query" ? "q" : key === "perPage" ? "per_page" : key, String(value)));
@@ -88,7 +114,7 @@ const toPrayer = (item: any): PrayerRequest => ({ ...stamp(item.id, item.created
 const toPage = (item: ApiPage): SitePage => ({ ...stamp(item.id, item.publishedAt), slug: item.slug, title: item.title, excerpt: plainTextFromHtml(item.excerpt), description: plainTextFromHtml(item.excerpt), body: htmlBlocks(item.body), bodyHtml: item.body ? safeRichHtml(item.body) : undefined, sections: (item.sections ?? []).map((section) => ({ id: String(section.id), key: section.key, eyebrow: section.content?.eyebrow, title: section.title, description: section.content?.description, body: htmlBlocks(section.content?.body_html), sortOrder: section.sortOrder })), seo: item.seo ?? {} });
 
 export const laravelContentRepository: ContentRepository = {
-  async getSiteConfig() { return (await request<ApiSettings>("/settings")).data["site.public"] as ContentRepository extends { getSiteConfig(): Promise<infer T> } ? T : never; },
+  async getSiteConfig() { return asSiteConfig((await request<{ data: unknown }>("/site")).data); },
   async getSocialLinks() { const links = (await request<ApiSettings>("/settings")).data["site.social"] as Array<{ platform: string; label: string; url: string; enabled?: boolean }> | undefined; return (links ?? []).filter((link) => link.enabled !== false && Boolean(link.url)).map((link) => ({ platform: link.platform as "instagram" | "youtube" | "x" | "linkedin" | "website", label: link.label, href: link.url })); },
   async getNavigation(key: NavigationMenuKey) { const response = await request<{ data: { id: number; name: string; items: Array<{ id: number; label: string; description?: string; url: string; target: string; children?: any[] }> } }>(`/navigation/${key}`); const items = (entries: any[]): NavigationMenu["items"] => entries.map((entry) => ({ id: String(entry.id), label: entry.label, description: entry.description, href: entry.url, external: entry.target === "_blank", children: entry.children?.length ? items(entry.children) : undefined })); return { ...stamp(response.data.id), key, label: response.data.name, items: items(response.data.items) }; },
   async getSitePageBySlug(slug) { return toPage((await request<{ data: ApiPage }>(`/pages/${slug}`)).data); },

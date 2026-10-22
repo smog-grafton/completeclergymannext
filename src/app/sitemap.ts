@@ -1,11 +1,13 @@
 import type { MetadataRoute } from "next";
 import { contentRepository } from "@/lib/data";
+import { technicalSiteFallback } from "@/lib/siteMetadata";
 
 // The sitemap is content-driven, so build it from the current Laravel data at
 // request time instead of contacting the API during a Vercel deployment.
 export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  try {
   const [site, articles, messages, books, podcasts, answers, events, pages] = await Promise.all([
     contentRepository.getSiteConfig(),
     contentRepository.getArticles({ perPage: 100 }),
@@ -29,4 +31,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...answers.data.map((answer) => entry("/ask-the-clergy/" + answer.slug, answer.updatedAt)),
     ...events.data.map((event) => entry("/events/" + event.slug, event.updatedAt)),
   ];
+  } catch {
+    const base = technicalSiteFallback.domain.replace(/\/$/, "");
+    return ["/", "/about", "/articles", "/messages", "/books", "/podcasts", "/ask-the-clergy", "/events", "/prayer-wall", "/give"].map((path) => ({ url: base + path }));
+  }
 }

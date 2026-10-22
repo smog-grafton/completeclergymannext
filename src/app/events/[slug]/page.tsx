@@ -6,10 +6,10 @@ import { JsonLd } from "@/components/page/JsonLd";
 import { RichText } from "@/components/page/RichText";
 import { contentRepository } from "@/lib/data";
 import { dateLabel } from "@/lib/route-utils";
+import { contentMetadata } from "@/lib/siteMetadata";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
-  const event = await contentRepository.getEventBySlug((await params).slug);
-  return event ? { title: event.seo.title ?? event.title, description: event.seo.description ?? event.shortDescription } : { title: "Event not found" };
+  return contentMetadata("events", (await params).slug, "Event");
 }
 
 export default async function EventDetailPage({ params }: { params: Promise<{ slug: string }> }) {

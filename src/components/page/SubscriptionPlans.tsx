@@ -5,7 +5,9 @@ import { apiOrigin } from "@/lib/accountApi";
 import { formatPrice } from "@/components/books";
 import { PaymentCheckout } from "@/components/page/PaymentCheckout";
 
-type Plan = { id: number; slug: string; name: string; description?: string; price: number | string; currency: string; billingInterval: string; accessScope: string; features: string[] };
+type Plan = { id: number; slug: string; name: string; description?: string; price: number | string; currency: string; billingInterval: string; accessScope: string; features: string[]; isFeatured?: boolean };
+
+const periodLabel = (interval: string) => ({ daily: "day", weekly: "week", monthly: "month", quarterly: "quarter", annual: "year" }[interval] ?? interval);
 
 export function SubscriptionPlans() {
   const [plans, setPlans] = useState<Plan[]>([]);
@@ -24,5 +26,5 @@ export function SubscriptionPlans() {
   if (selected) return <><button className="button--secondary" type="button" onClick={() => setSelected(null)} style={{ marginBottom: 20 }}>← Choose another plan</button><PaymentCheckout kind="subscription" slug={selected.slug} title={`${selected.name} membership`} amount={Number(selected.price)} currency={selected.currency} /></>;
   if (loading) return <div className="surface-panel" aria-busy="true"><p>Loading membership plans…</p></div>;
   if (error && !plans.length) return <div className="empty-state"><h2>Membership plans unavailable</h2><p>{error}</p></div>;
-  return <><p className="field-help">Choose a plan, then select a secure provider. Membership access becomes active only after provider verification.</p>{error ? <p className="field-error" role="alert">{error}</p> : null}<div className="grid-3">{plans.map((plan) => <section className="surface-panel" key={plan.id}><p className="eyebrow">{plan.billingInterval}</p><h2 style={{ marginTop: 0 }}>{plan.name}</h2><p>{plan.description}</p><p style={{ fontFamily: "var(--heading-font)", fontSize: "2rem", margin: "20px 0 6px" }}>{formatPrice(Number(plan.price), plan.currency)}</p><p className="field-help">per {plan.billingInterval.replace(/ly$/, "")}</p>{plan.features.length ? <ul>{plan.features.map((feature) => <li key={feature}>{feature}</li>)}</ul> : null}<button className="button" onClick={() => setSelected(plan)} type="button">Choose membership</button></section>)}</div></>;
+  return <><p className="field-help">Choose a plan, then select a secure provider. Membership access becomes active only after provider verification.</p>{error ? <p className="field-error" role="alert">{error}</p> : null}<div className="grid-3">{plans.map((plan) => <section className="surface-panel" key={plan.id}>{plan.isFeatured ? <p className="eyebrow" style={{ color: "var(--accent)" }}>Recommended</p> : <p className="eyebrow">{plan.billingInterval}</p>}<h2 style={{ marginTop: 0 }}>{plan.name}</h2><p>{plan.description}</p><p style={{ fontFamily: "var(--heading-font)", fontSize: "2rem", margin: "20px 0 6px" }}>{formatPrice(Number(plan.price), plan.currency)}</p><p className="field-help">per {periodLabel(plan.billingInterval)}</p>{plan.features.length ? <ul>{plan.features.map((feature) => <li key={feature}>{feature}</li>)}</ul> : null}<button className="button" onClick={() => setSelected(plan)} type="button">Choose membership</button></section>)}</div></>;
 }

@@ -9,10 +9,10 @@ import { RichText } from "@/components/page/RichText";
 import { toEditorialAuthor } from "@/components/page/adapters";
 import { contentRepository } from "@/lib/data";
 import { dateLabel, languageLabel } from "@/lib/route-utils";
+import { contentMetadata } from "@/lib/siteMetadata";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
-  const message = await contentRepository.getMessageBySlug((await params).slug);
-  return message ? { title: message.seo.title ?? message.title, description: message.seo.description ?? message.excerpt } : { title: "Message not found" };
+  return contentMetadata("messages", (await params).slug, "Message");
 }
 
 export default async function MessageDetailPage({ params }: { params: Promise<{ slug: string }> }) {

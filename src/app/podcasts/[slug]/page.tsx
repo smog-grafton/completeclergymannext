@@ -7,10 +7,10 @@ import { PodcastPlaybackGate } from "@/components/page/PodcastPlaybackGate";
 import { RichText } from "@/components/page/RichText";
 import { contentRepository } from "@/lib/data";
 import { dateLabel, durationLabel } from "@/lib/route-utils";
+import { contentMetadata } from "@/lib/siteMetadata";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
-  const podcast = await contentRepository.getPodcastBySlug((await params).slug);
-  return podcast ? { title: podcast.seo.title ?? podcast.title, description: podcast.seo.description ?? podcast.description } : { title: "Podcast not found" };
+  return contentMetadata("podcasts", (await params).slug, "Podcast");
 }
 
 export default async function PodcastDetailPage({ params }: { params: Promise<{ slug: string }> }) {

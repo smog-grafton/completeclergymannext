@@ -5,10 +5,10 @@ import { BookCard, StickyBookOverview } from "@/components/books";
 import { JsonLd } from "@/components/page/JsonLd";
 import { RichText } from "@/components/page/RichText";
 import { contentRepository } from "@/lib/data";
+import { contentMetadata } from "@/lib/siteMetadata";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
-  const book = await contentRepository.getBookBySlug((await params).slug);
-  return book ? { title: book.seo.title ?? book.title, description: book.seo.description ?? book.shortDescription } : { title: "Book not found" };
+  return contentMetadata("books", (await params).slug, "Book");
 }
 
 export default async function BookDetailPage({ params }: { params: Promise<{ slug: string }> }) {

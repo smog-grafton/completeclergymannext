@@ -7,10 +7,10 @@ import { RichText } from "@/components/page/RichText";
 import { toEditorialAuthor } from "@/components/page/adapters";
 import { contentRepository } from "@/lib/data";
 import { dateLabel } from "@/lib/route-utils";
+import { contentMetadata } from "@/lib/siteMetadata";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
-  const answer = await contentRepository.getClergyQuestionBySlug((await params).slug);
-  return answer ? { title: answer.shortQuestion, description: answer.excerpt } : { title: "Answer not found" };
+  return contentMetadata("answers", (await params).slug, "Answer");
 }
 
 export default async function ClergyAnswerPage({ params }: { params: Promise<{ slug: string }> }) {

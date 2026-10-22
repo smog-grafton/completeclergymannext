@@ -5,8 +5,9 @@ import { SectionSubnav } from "@/components/layout";
 import { PageIntro } from "@/components/page/PageIntro";
 import { RichText } from "@/components/page/RichText";
 import { contentRepository } from "@/lib/data";
+import { contentMetadata } from "@/lib/siteMetadata";
 
-export const metadata: Metadata = { title: "About", description: "Learn about The Complete Clergyman, its purpose, resources, and people.", alternates: { canonical: "/about" } };
+export async function generateMetadata(): Promise<Metadata> { return contentMetadata("pages", "overview", "About"); }
 
 export default async function AboutPage() {
   const [overview, pages, team] = await Promise.all([contentRepository.getAboutPage("overview"), contentRepository.getAboutPages(), contentRepository.getTeamMembers()]);
