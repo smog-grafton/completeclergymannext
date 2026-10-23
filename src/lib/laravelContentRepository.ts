@@ -51,7 +51,13 @@ const stamp = (id: number, date?: string) => ({ id, uuid: `laravel-${id}`, statu
 const image = (url?: string | null, alt = "Complete Clergyman resource") => ({ id: url ?? `placeholder-${alt}`, url: url ?? placeholderImage, alt, width: 1774, height: 887 });
 
 export class LaravelApiError extends Error {
-  constructor(public readonly path: string, public readonly status: number | null, public readonly category: "not-found" | "unavailable" | "invalid-response") {
+  constructor(
+    public readonly path: string,
+    public readonly status: number | null,
+    public readonly category: "not-found" | "unavailable" | "invalid-response",
+    public readonly requestId?: string,
+    public readonly safeMessage?: string,
+  ) {
     super(`Laravel API ${category}${status ? ` (${status})` : ""} for ${path}`);
     this.name = "LaravelApiError";
   }
@@ -94,8 +100,13 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const contentType = response.headers.get("content-type") ?? "";
   if (!response.ok) {
     const category = response.status === 404 ? "not-found" : "unavailable";
-    console.error("Laravel API response failure", { path, status: response.status, contentType, category });
-    throw new LaravelApiError(path, response.status, category);
+    const body = contentType.includes("application/json")
+      ? await response.json().catch(() => null) as { message?: unknown; request_id?: unknown } | null
+      : null;
+    const requestId = typeof body?.request_id === "string" ? body.request_id : response.headers.get("x-request-id") ?? undefined;
+    const safeMessage = typeof body?.message === "string" ? body.message : undefined;
+    console.error("Laravel API response failure", { path, status: response.status, contentType, category, requestId });
+    throw new LaravelApiError(path, response.status, category, requestId, safeMessage);
   }
   if (!contentType.includes("application/json")) {
     console.error("Laravel API invalid content type", { path, status: response.status, contentType, category: "invalid-response" });

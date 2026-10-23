@@ -6,8 +6,24 @@ import { formatPrice } from "@/components/books";
 import { PaymentCheckout } from "@/components/page/PaymentCheckout";
 
 type Plan = { id: number; slug: string; name: string; description?: string; price: number | string; currency: string; billingInterval: string; accessScope: string; features: string[]; isFeatured?: boolean };
+type PlanWire = Omit<Plan, "features"> & { features?: unknown };
 
 const periodLabel = (interval: string) => ({ daily: "day", weekly: "week", monthly: "month", quarterly: "quarter", annual: "year" }[interval] ?? interval);
+
+function normaliseFeatures(value: unknown): string[] {
+  if (Array.isArray(value)) return value.map((item) => String(item).trim()).filter(Boolean);
+  if (typeof value !== "string") return [];
+  try {
+    const decoded = JSON.parse(value);
+    if (Array.isArray(decoded)) return normaliseFeatures(decoded);
+    if (typeof decoded === "string") return normaliseFeatures(decoded);
+  } catch { /* A legacy comma-separated database value is handled below. */ }
+  return value.split(",").map((item) => item.trim()).filter(Boolean);
+}
+
+function toPlan(value: PlanWire): Plan {
+  return { ...value, features: normaliseFeatures(value.features) };
+}
 
 export function SubscriptionPlans() {
   const [plans, setPlans] = useState<Plan[]>([]);
@@ -17,8 +33,8 @@ export function SubscriptionPlans() {
 
   useEffect(() => {
     fetch(`${apiOrigin()}/api/v1/subscription-plans`, { headers: { Accept: "application/json" } })
-      .then(async (response) => response.ok ? response.json() as Promise<{ data: Plan[] }> : Promise.reject(new Error("Membership plans could not be loaded.")))
-      .then((payload) => setPlans(payload.data ?? []))
+      .then(async (response) => response.ok ? response.json() as Promise<{ data: PlanWire[] }> : Promise.reject(new Error("Membership plans could not be loaded.")))
+      .then((payload) => setPlans((Array.isArray(payload.data) ? payload.data : []).map(toPlan)))
       .catch((reason: Error) => setError(reason.message))
       .finally(() => setLoading(false));
   }, []);
