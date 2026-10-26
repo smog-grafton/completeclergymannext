@@ -43,6 +43,8 @@ export type BackendSeo = {
   openGraph?: { title?: string; description?: string; image?: string | null; type?: string; url?: string };
   twitter?: { title?: string; description?: string; image?: string | null; card?: "summary" | "summary_large_image" };
 };
+export type LaravelApiErrorCategory = "bad-request" | "unauthenticated" | "forbidden" | "not-found" | "conflict" | "validation" | "rate-limited" | "server-error" | "unavailable" | "network" | "timeout" | "invalid-response";
+export type LaravelValidationErrors = Record<string, string[]>;
 
 const apiBase = process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "");
 const placeholderImage = "/images/logos/logo-cleryman.png";
@@ -54,13 +56,33 @@ export class LaravelApiError extends Error {
   constructor(
     public readonly path: string,
     public readonly status: number | null,
-    public readonly category: "not-found" | "unavailable" | "invalid-response",
+    public readonly category: LaravelApiErrorCategory,
     public readonly requestId?: string,
     public readonly safeMessage?: string,
+    public readonly validationErrors?: LaravelValidationErrors,
   ) {
     super(`Laravel API ${category}${status ? ` (${status})` : ""} for ${path}`);
     this.name = "LaravelApiError";
   }
+}
+
+function categoryForStatus(status: number): LaravelApiErrorCategory {
+  if (status === 400) return "bad-request";
+  if (status === 401) return "unauthenticated";
+  if (status === 403) return "forbidden";
+  if (status === 404) return "not-found";
+  if (status === 409) return "conflict";
+  if (status === 422) return "validation";
+  if (status === 429) return "rate-limited";
+  if ([502, 503, 504].includes(status)) return "unavailable";
+  if (status >= 500) return "server-error";
+  return "bad-request";
+}
+
+function validationErrors(value: unknown): LaravelValidationErrors | undefined {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return undefined;
+  const entries = Object.entries(value).flatMap(([field, messages]) => Array.isArray(messages) && messages.every((message) => typeof message === "string") ? [[field, messages] as const] : []);
+  return entries.length ? Object.fromEntries(entries) : undefined;
 }
 
 export function richTextBlocksFromHtml(value?: string): RichTextBlock[] {
@@ -94,19 +116,21 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   try {
     response = await fetch(`${apiBase}/api/v1${path}`, { ...init, headers: { Accept: "application/json", ...(init?.headers ?? {}) }, next: { revalidate: 60 } });
   } catch (error) {
-    console.error("Laravel API network failure", { path, category: "unavailable", message: error instanceof Error ? error.message : "Unknown network error" });
-    throw new LaravelApiError(path, null, "unavailable");
+    const category: LaravelApiErrorCategory = error instanceof DOMException && error.name === "AbortError" ? "timeout" : "network";
+    console.error("Laravel API network failure", { path, category, message: error instanceof Error ? error.message : "Unknown network error" });
+    throw new LaravelApiError(path, null, category);
   }
   const contentType = response.headers.get("content-type") ?? "";
   if (!response.ok) {
-    const category = response.status === 404 ? "not-found" : "unavailable";
+    const category = categoryForStatus(response.status);
     const body = contentType.includes("application/json")
-      ? await response.json().catch(() => null) as { message?: unknown; request_id?: unknown } | null
+      ? await response.json().catch(() => null) as { message?: unknown; request_id?: unknown; errors?: unknown } | null
       : null;
     const requestId = typeof body?.request_id === "string" ? body.request_id : response.headers.get("x-request-id") ?? undefined;
     const safeMessage = typeof body?.message === "string" ? body.message : undefined;
-    console.error("Laravel API response failure", { path, status: response.status, contentType, category, requestId });
-    throw new LaravelApiError(path, response.status, category, requestId, safeMessage);
+    const errors = validationErrors(body?.errors);
+    console.error("Laravel API response failure", { path, status: response.status, contentType, category, requestId, validationErrors: errors });
+    throw new LaravelApiError(path, response.status, category, requestId, safeMessage, errors);
   }
   if (!contentType.includes("application/json")) {
     console.error("Laravel API invalid content type", { path, status: response.status, contentType, category: "invalid-response" });
@@ -137,9 +161,14 @@ function asSiteConfig(value: unknown): ContentRepository extends { getSiteConfig
   return site as unknown as ContentRepository extends { getSiteConfig(): Promise<infer T> } ? T : never;
 }
 
-const query = (filters: object) => {
+export const publicQuery = (filters: object) => {
   const params = new URLSearchParams();
-  Object.entries(filters).forEach(([key, value]) => value !== undefined && value !== false && params.set(key === "query" ? "q" : key === "perPage" ? "per_page" : key, String(value)));
+  Object.entries(filters).forEach(([key, value]) => {
+    if (value === undefined || value === null || value === "") return;
+    const apiKey = key === "query" ? "q" : key === "perPage" ? "per_page" : key === "upcomingOnly" ? "upcoming_only" : key;
+    const apiValue = typeof value === "boolean" ? (value ? "1" : "0") : String(value);
+    params.set(apiKey, apiValue);
+  });
   return params.size ? `?${params}` : "";
 };
 
@@ -165,24 +194,24 @@ export const laravelContentRepository: ContentRepository = {
   async getThemes() { return (await request<{ data: any[] }>("/monthly-themes")).data.map(toTheme); },
   async getThemeBySlug(slug) { try { return toTheme((await request<{ data: any }>(`/monthly-themes/${slug}`)).data); } catch { return undefined; } },
   async getCurrentTheme() { return (await this.getThemes()).find((item) => item.isCurrent); },
-  async getArticles(filters = {}) { return pageResult(await request<ApiCollection<any>>(`/articles${query(filters)}`), toArticle); },
+  async getArticles(filters = {}) { return pageResult(await request<ApiCollection<any>>(`/articles${publicQuery(filters)}`), toArticle); },
   async getArticleBySlug(slug) { return toArticle((await request<{ data: any }>(`/articles/${slug}`)).data); },
   async getFeaturedArticle() { return (await this.getArticles({ featured: true, perPage: 1 })).data[0]; },
   async getRelatedArticles(id, limit = 3) { return (await this.getArticles({ perPage: limit + 1 })).data.filter((item) => item.id !== id).slice(0, limit); },
-  async getMessages(filters = {}) { return pageResult(await request<ApiCollection<any>>(`/messages${query(filters)}`), toMessage); },
+  async getMessages(filters = {}) { return pageResult(await request<ApiCollection<any>>(`/messages${publicQuery(filters)}`), toMessage); },
   async getMessageBySlug(slug) { return toMessage((await request<{ data: any }>(`/messages/${slug}`)).data); },
-  async getBooks(filters = {}) { return pageResult(await request<ApiCollection<any>>(`/books${query(filters)}`), toBook); },
+  async getBooks(filters = {}) { return pageResult(await request<ApiCollection<any>>(`/books${publicQuery(filters)}`), toBook); },
   async getBookBySlug(slug) { return toBook((await request<{ data: any }>(`/books/${slug}`)).data); },
   async getRelatedBooks(id, limit = 4) { return (await this.getBooks({ perPage: limit + 1 })).data.filter((item) => item.id !== id).slice(0, limit); },
   async getBookCategories() { return (await request<{ data: Array<{ id: number; slug: string; name: string; description?: string }> }>("/catalog/book-categories")).data.map((item): BookCategory => ({ ...stamp(item.id), slug: item.slug, name: item.name, description: item.description ?? "" })); },
-  async getHymns(filters = {}) { return pageResult(await request<ApiCollection<Hymn & { media?: unknown }>>(`/hymns${query(filters)}`), (item) => ({ ...item, hasMedia: Boolean((item as any).media && ((item as any).media.locked || (item as any).media.primarySourceId || (item as any).media.sources?.length)) })); },
+  async getHymns(filters = {}) { return pageResult(await request<ApiCollection<Hymn & { media?: unknown }>>(`/hymns${publicQuery(filters)}`), (item) => ({ ...item, hasMedia: Boolean((item as any).media && ((item as any).media.locked || (item as any).media.primarySourceId || (item as any).media.sources?.length)) })); },
   async getHymnBySlug(slug) { const item = (await request<{ data: Hymn & { media?: unknown } }>(`/hymns/${slug}`)).data; return { ...item, hasMedia: Boolean((item as any).media && ((item as any).media.locked || (item as any).media.primarySourceId || (item as any).media.sources?.length)) }; },
-  async getPodcasts(filters = {}) { return pageResult(await request<ApiCollection<any>>(`/podcasts${query(filters)}`), toPodcast); },
+  async getPodcasts(filters = {}) { return pageResult(await request<ApiCollection<any>>(`/podcasts${publicQuery(filters)}`), toPodcast); },
   async getPodcastBySlug(slug) { return toPodcast((await request<{ data: any }>(`/podcasts/${slug}`)).data); },
-  async getClergyQuestions(filters = {}) { return pageResult(await request<ApiCollection<any>>(`/ask${query(filters)}`), toAnswer); },
+  async getClergyQuestions(filters = {}) { return pageResult(await request<ApiCollection<any>>(`/ask${publicQuery(filters)}`), toAnswer); },
   async getClergyQuestionBySlug(slug) { return toAnswer((await request<{ data: any }>(`/ask/${slug}`)).data); },
-  async getPrayerRequests(filters = {}) { return pageResult(await request<ApiCollection<any>>(`/prayer-requests${query(filters)}`), toPrayer); },
-  async getEvents(filters = {}) { return pageResult(await request<ApiCollection<any>>(`/events${query(filters)}`), toEvent); },
+  async getPrayerRequests(filters = {}) { return pageResult(await request<ApiCollection<any>>(`/prayer-requests${publicQuery(filters)}`), toPrayer); },
+  async getEvents(filters = {}) { return pageResult(await request<ApiCollection<any>>(`/events${publicQuery(filters)}`), toEvent); },
   async getEventBySlug(slug) { return toEvent((await request<{ data: any }>(`/events/${slug}`)).data); },
   async getAdvertisements(placement: AdvertisementPlacement) { return (await request<{ data: any[] }>(`/advertisements?placement=${placement}`)).data.map((item): Advertisement => ({ ...stamp(item.id), title: item.title, advertiser: item.advertiser ?? "", desktopImage: image(item.desktopImage, item.altText ?? item.title), mobileImage: image(item.mobileImage, item.altText ?? item.title), altText: item.altText ?? item.title, destinationUrl: item.destinationUrl ?? "/", placement, activeFrom: stableDate, isActive: true, order: item.sortOrder ?? 0 })); },
   async getTeamMembers() { return (await request<{ data: any[] }>("/team")).data.map((item): TeamMember => ({ ...stamp(item.id), slug: item.slug, name: item.name, role: item.role ?? "", shortBio: item.shortBio ?? "", biography: htmlBlocks(item.biography), photo: item.photo ? image(item.photo, item.name) : undefined, socialLinks: item.socialLinks ?? [], location: item.location })); },
@@ -190,7 +219,26 @@ export const laravelContentRepository: ContentRepository = {
   async getCommunityOffering() { return (await request<ApiSettings>("/settings")).data["community.offering"] as CommunityOffering; },
   async getAboutOverview() { return toAboutPage((await request<{ data: ApiAboutPage }>("/pages/about")).data); },
   async getAboutPage(slug) { return toAboutPage((await request<{ data: ApiAboutPage }>(`/pages/about/${encodeURIComponent(slug)}`)).data); },
-  async getRecentResources(limit = 8) { const [articles, messages, podcasts, answers] = await Promise.all([this.getArticles({ perPage: limit }), this.getMessages({ perPage: limit }), this.getPodcasts({ perPage: limit }), this.getClergyQuestions({ perPage: limit })]); return [...articles.data.map((item): RecentResource => ({ type: "article", title: item.title, excerpt: item.excerpt, href: `/articles/${item.slug}`, image: item.coverImage, publishedAt: item.publishedAt, authorName: item.author.name, resourceId: item.id })), ...messages.data.map((item): RecentResource => ({ type: "message", title: item.title, excerpt: item.excerpt, href: `/messages/${item.slug}`, image: item.coverImage, publishedAt: item.publishedAt, authorName: item.author.name, resourceId: item.id })), ...podcasts.data.map((item): RecentResource => ({ type: "podcast", title: item.title, excerpt: item.description, href: `/podcasts/${item.slug}`, image: item.artwork, publishedAt: item.publishedAt, authorName: item.host.name, resourceId: item.id })), ...answers.data.map((item): RecentResource => ({ type: "clergy-answer", title: item.shortQuestion, excerpt: item.excerpt, href: `/ask-the-clergy/${item.slug}`, publishedAt: item.publishedAt, authorName: item.answeredBy?.name, resourceId: item.id }))].sort((a, b) => (b.publishedAt ?? "").localeCompare(a.publishedAt ?? "")).slice(0, limit); },
+  async getRecentResources(limit = 8) {
+    const names = ["articles", "messages", "podcasts", "answers"] as const;
+    const results = await Promise.allSettled([
+      this.getArticles({ perPage: limit }),
+      this.getMessages({ perPage: limit }),
+      this.getPodcasts({ perPage: limit }),
+      this.getClergyQuestions({ perPage: limit }),
+    ]);
+    results.forEach((result, index) => {
+      if (result.status === "rejected") console.error("Homepage recent-resources feed failure", { source: names[index], error: result.reason instanceof Error ? result.reason.message : "Unknown error" });
+    });
+    const firstFailure = results.find((result): result is PromiseRejectedResult => result.status === "rejected");
+    if (firstFailure && results.every((result) => result.status === "rejected")) throw firstFailure.reason;
+
+    const articles = results[0].status === "fulfilled" ? results[0].value : { data: [] };
+    const messages = results[1].status === "fulfilled" ? results[1].value : { data: [] };
+    const podcasts = results[2].status === "fulfilled" ? results[2].value : { data: [] };
+    const answers = results[3].status === "fulfilled" ? results[3].value : { data: [] };
+    return [...articles.data.map((item): RecentResource => ({ type: "article", title: item.title, excerpt: item.excerpt, href: `/articles/${item.slug}`, image: item.coverImage, publishedAt: item.publishedAt, authorName: item.author.name, resourceId: item.id })), ...messages.data.map((item): RecentResource => ({ type: "message", title: item.title, excerpt: item.excerpt, href: `/messages/${item.slug}`, image: item.coverImage, publishedAt: item.publishedAt, authorName: item.author.name, resourceId: item.id })), ...podcasts.data.map((item): RecentResource => ({ type: "podcast", title: item.title, excerpt: item.description, href: `/podcasts/${item.slug}`, image: item.artwork, publishedAt: item.publishedAt, authorName: item.host.name, resourceId: item.id })), ...answers.data.map((item): RecentResource => ({ type: "clergy-answer", title: item.shortQuestion, excerpt: item.excerpt, href: `/ask-the-clergy/${item.slug}`, publishedAt: item.publishedAt, authorName: item.answeredBy?.name, resourceId: item.id }))].sort((a, b) => (b.publishedAt ?? "").localeCompare(a.publishedAt ?? "")).slice(0, limit);
+  },
   async searchResources(search, filters = {}) { if (search.trim().length < 2) return []; const response = await request<{ data: Record<string, Array<{ id: number; type: SearchResult["type"]; title: string; excerpt: string; href: string }>> }>(`/search?q=${encodeURIComponent(search)}&per_type=${filters.limit ?? 10}`); return Object.values(response.data).flatMap((items) => Array.isArray(items) ? items.map((item): SearchResult => ({ ...item, uuid: `search-${item.id}`, matchedTerms: search.toLowerCase().split(/\s+/).filter(Boolean) })) : []).filter((item) => !filters.types?.length || filters.types.includes(item.type)).slice(0, filters.limit ?? 36); },
 };
 

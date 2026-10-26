@@ -6,6 +6,18 @@ import { technicalSiteFallback } from "@/lib/siteMetadata";
 // request time instead of contacting the API during a Vercel deployment.
 export const dynamic = "force-dynamic";
 
+async function allEventsForSitemap() {
+  const all = [];
+  let page = 1;
+  do {
+    const result = await contentRepository.getEvents({ upcomingOnly: false, perPage: 48, page });
+    all.push(...result.data);
+    if (!result.meta.hasMore) return all;
+    page += 1;
+  } while (page <= 100);
+  return all;
+}
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   try {
   const [site, articles, messages, books, podcasts, answers, events, about] = await Promise.all([
@@ -15,7 +27,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     contentRepository.getBooks({ perPage: 100 }),
     contentRepository.getPodcasts({ perPage: 100 }),
     contentRepository.getClergyQuestions({ perPage: 100 }),
-    contentRepository.getEvents({ perPage: 100 }),
+    allEventsForSitemap(),
     contentRepository.getAboutOverview(),
   ]);
   const base = site.domain.replace(/\/$/, "");
@@ -29,7 +41,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...books.data.map((book) => entry("/books/" + book.slug, book.updatedAt)),
     ...podcasts.data.map((podcast) => entry("/podcasts/" + podcast.slug, podcast.updatedAt)),
     ...answers.data.map((answer) => entry("/ask-the-clergy/" + answer.slug, answer.updatedAt)),
-    ...events.data.map((event) => entry("/events/" + event.slug, event.updatedAt)),
+    ...events.map((event) => entry("/events/" + event.slug, event.updatedAt)),
   ];
   } catch {
     const base = technicalSiteFallback.domain.replace(/\/$/, "");
