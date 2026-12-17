@@ -1,4 +1,5 @@
-export type MediaSourceType = "upload" | "remote_url" | "fetch_url" | "youtube" | "vimeo" | "hls" | "embed";
+export type MediaSourceType =
+  "upload" | "remote_url" | "fetch_url" | "youtube" | "vimeo" | "hls" | "embed";
 
 export interface MediaTrack {
   id: number;
@@ -12,6 +13,11 @@ export interface MediaTrack {
 export interface PlaybackSource {
   id: number;
   type: MediaSourceType;
+  kind?: "audio" | "video";
+  tracks?: MediaTrack[];
+  expiresAt?: string;
+  downloadUrl?: string;
+  positionSeconds?: number;
   provider?: "youtube" | "vimeo" | string | null;
   providerId?: string | null;
   label?: string | null;
@@ -44,5 +50,10 @@ export interface PlaybackManifest {
 }
 
 export interface MediaEndpointPayload {
-  data?: { media?: PlaybackManifest; accessType?: string; price?: number | string | null; currency?: string | null };
+  data?: {
+    media?: PlaybackManifest;
+    accessType?: string;
+    price?: number | string | null;
+    currency?: string | null;
+  };
 }

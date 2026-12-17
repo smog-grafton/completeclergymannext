@@ -442,7 +442,7 @@ a.authorName:hover {
   }
 
   .featuredMedia {
-    min-height: min(112vw, 30rem);
+    min-height: min(63vw, 23rem);
   }
 
   .featuredCopy {

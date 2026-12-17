@@ -744,3 +744,38 @@
     transition: none;
   }
 }
+
+.readChoices{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:28px 0}
+.editionPicker{flex-basis:100%;display:flex;gap:3px;flex-wrap:wrap}
+.editionPicker button{font:600 14px var(--font-sans);color:#584946;background:#f7f4ef;border:1px solid transparent;padding:10px 17px;transition:.18s}
+.editionPicker button[aria-pressed=true]{border-color:#930334;color:#87022e;background:#fff}
+.readChoices a{gap:12px;min-height:44px;display:inline-flex;align-items:center}
+@media(max-width:480px){.editionPicker button{flex:1;padding:10px}.readChoices a{flex:1 0 auto;justify-content:center}}
+
+.bookCover { container-type: inline-size; }
+.bookCover img { object-fit: contain; }
+.coverTitle { font-size: clamp(.9rem, 12cqi, 2.65rem); line-height: 1.06; text-wrap: balance; overflow-wrap: anywhere; }
+.coverSubtitle { font-size: clamp(.6rem, 4.8cqi, .9rem); }
+.coverBrand { font-size: clamp(.4rem, 3.6cqi, .72rem); }
+.formats { flex-basis: 100%; font-size: .82rem; color: #68564f; margin: 0 0 .5rem; line-height: 1.45; }
+.bookCardFooter { flex-wrap: wrap; gap: .5rem; }
+.bookDetailTitle, .audiobookHeader h1 { line-height: 1.05; text-wrap: balance; overflow-wrap: anywhere; }
+@media(max-width:720px){
+  .stickyBookOverview { gap: 1.25rem; grid-template-columns: minmax(0, 1fr); }
+  .bookCoverLarge { width:min(44vw, 185px); }
+  .bookDetailTitle, .audiobookHeader h1 { font-size: clamp(1.8rem, 8.3vw, 2.5rem); }
+  .bookDetailSubtitle { font-size: 1rem; margin-top: .6rem; }
+  .bookAuthors { margin: .75rem 0; }
+  .readChoices { margin: 1.2rem 0; gap: .65rem; }
+  .readChoices a { min-width: 0; flex: 1 1 auto; padding-inline: .8rem; }
+  .readChoices .formats { margin: 0; }
+  .editionPicker button { min-height: 44px; padding: 8px 10px; }
+  .bookCoverSmall .coverTitle { font-size: 11cqi; }
+  .bookCoverSmall .coverSubtitle, .bookCoverSmall .coverBrand { display: none; }
+}
+.chapterNavigation {display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;font-size:.85rem;text-align:center}
+.chapterNavigation button {border:0;background:none;min-height:44px;padding:0;line-height:1.35}
+.chapterNavigation button:disabled {color:#746f6b;cursor:default}
+.chapterNavigation button:first-child{text-align:left}
+.chapterNavigation button:last-child{text-align:right}
+@media(max-width:480px){.chapterNavigation span{grid-row:1;grid-column:1/-1}.chapterNavigation button:last-child{grid-column:3}}

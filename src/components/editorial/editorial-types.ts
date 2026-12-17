@@ -56,8 +56,11 @@ export interface EditorialResource {
 }
 
 export interface PodcastResource extends EditorialResource {
+  accessLabel?:string;
   kind?: "podcast" | ResourceType;
   artwork?: MediaInput | null;
+  episodeFormat?: "audio" | "video" | "both";
+  hasMedia?: boolean;
   episodeNumber?: number | null;
   host?: EditorialAuthor | string | null;
   guest?: string | null;

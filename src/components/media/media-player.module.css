@@ -1,41 +1,464 @@
-.screenReaderMedia { height: 1px; left: -9999px; position: fixed; top: 0; width: 1px; }
-.gate { margin-top: 2rem; }
-.skeleton { animation: mediaPulse 1.2s ease-in-out infinite alternate; background: #e7e3dc; height: 11rem; margin-bottom: .85rem; }
-@keyframes mediaPulse { from { opacity: .55; } to { opacity: 1; } }
-.audioPlayer { align-items: center; background: #1e2225; border: 1px solid #383f43; color: #fff; display: grid; gap: 1rem; grid-template-columns: auto minmax(0, 1fr) auto; padding: 1.1rem; position: relative; }
-.audioCompact { grid-template-columns: auto minmax(0, 1fr); }
-.playButton, .iconButton, .textButton, .speedSelect { background: transparent; border: 1px solid currentColor; color: inherit; cursor: pointer; font: inherit; min-height: 2.4rem; }
-.playButton { align-items: center; background: #d5b15c; border-color: #d5b15c; border-radius: 50%; color: #111; display: inline-flex; font-size: .85rem; height: 2.8rem; justify-content: center; padding-left: .12rem; width: 2.8rem; }
-.audioBody { min-width: 0; }
-.audioMeta { align-items: baseline; display: flex; gap: .55rem; justify-content: space-between; margin-bottom: .7rem; min-width: 0; }
-.audioMeta strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.audioMeta span, .timeRow, .providerNote { color: #bdc2c4; font-size: .78rem; }
-.range { accent-color: #d5b15c; cursor: pointer; display: block; width: 100%; }
-.timeRow { display: flex; justify-content: space-between; margin-top: .38rem; }
-.audioActions, .controlRow { align-items: center; display: flex; flex-wrap: wrap; gap: .45rem; }
-.textButton, .speedSelect { border-color: #667075; font-size: .74rem; padding: .25rem .48rem; }
-.speedSelect { background: #262c2f; color: #fff; }
-.error { color: #b42318; margin: .7rem 0 0; }
-.audioPlayer .error { grid-column: 1 / -1; color: #ffb4ab; }
-.miniPlayer { align-items: center; background: #171a1c; border-top: 2px solid #d5b15c; bottom: 0; box-shadow: 0 -6px 20px rgba(0, 0, 0, .18); color: #fff; display: flex; gap: .75rem; left: 0; padding: .7rem max(1rem, calc((100vw - 1240px) / 2)); position: fixed; right: 0; z-index: 40; }
-.miniCopy { display: grid; flex: 1; min-width: 0; }
-.miniCopy strong, .miniCopy span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.miniCopy span, .miniTime { color: #bdc2c4; font-size: .75rem; }
-.videoPlayer { background: #080909; color: #fff; outline: none; position: relative; }
-.videoPlayer:focus-visible { box-shadow: 0 0 0 3px #d5b15c; }
-.videoElement { aspect-ratio: 16 / 9; display: block; max-height: 76vh; object-fit: contain; width: 100%; }
-.videoOverlay { inset: 0; pointer-events: none; position: absolute; }
-.videoOverlay span { background: rgba(0, 0, 0, .72); left: 50%; padding: .5rem .8rem; position: absolute; top: 50%; transform: translate(-50%, -50%); }
-.videoControls { background: linear-gradient(transparent, rgba(0,0,0,.94) 32%); bottom: 0; left: 0; padding: 2rem 1rem .85rem; position: absolute; right: 0; }
-.progressRow { align-items: center; display: grid; font-size: .72rem; gap: .6rem; grid-template-columns: minmax(0, 1fr) auto; margin-bottom: .65rem; }
-.controlSpacer { flex: 1; }
-.volumeRange { accent-color: #d5b15c; max-width: 6rem; }
-.providerShell { aspect-ratio: 16 / 9; background: #111; position: relative; }
-.providerShell iframe { border: 0; height: 100%; inset: 0; position: absolute; width: 100%; }
-.providerNote { margin: .55rem 0 0; }
-.locked { background: #f3f0ea; border-left: 3px solid #a00035; padding: 1.5rem; }
-.locked h2 { font-family: var(--heading-font); margin: .2rem 0 .5rem; }
-.lockEyebrow { color: #a00035; font-size: .72rem; font-weight: 800; letter-spacing: .1em; margin: 0; text-transform: uppercase; }
-.lockActions { display: flex; flex-wrap: wrap; gap: .65rem; margin-top: 1.1rem; }
-.downloadLink { color: var(--brand-burgundy, #a00035); display: inline-block; font-size: .85rem; font-weight: 700; margin-top: .85rem; }
-@media (max-width: 680px) { .audioPlayer { grid-template-columns: auto minmax(0, 1fr); } .audioActions { grid-column: 1 / -1; } .miniTime { display: none; } .miniPlayer { gap: .42rem; padding: .55rem .75rem; } .miniPlayer .iconButton { font-size: .67rem; min-width: 2.25rem; padding: .2rem; } .videoControls { padding: 1.5rem .55rem .5rem; } .videoControls .textButton:nth-of-type(2), .videoControls .textButton:nth-of-type(3), .volumeRange { display: none; } .speedSelect { max-width: 4.4rem; } }
+.screenReaderMedia {
+  height: 1px;
+  left: -9999px;
+  position: fixed;
+  top: 0;
+  width: 1px;
+}
+.gate {
+  margin-top: 2rem;
+}
+.skeleton {
+  animation: mediaPulse 1.2s ease-in-out infinite alternate;
+  background: #e7e3dc;
+  height: 11rem;
+  margin-bottom: 0.85rem;
+}
+@keyframes mediaPulse {
+  from {
+    opacity: 0.55;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.audioPlayer {
+  align-items: center;
+  background: #1e2225;
+  border: 1px solid #383f43;
+  color: #fff;
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  padding: 1.1rem;
+  position: relative;
+}
+.audioCompact {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+.playButton,
+.iconButton,
+.textButton,
+.speedSelect {
+  background: transparent;
+  border: 1px solid currentColor;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  min-height: 2.4rem;
+}
+.playButton {
+  align-items: center;
+  background: #d5b15c;
+  border-color: #d5b15c;
+  border-radius: 50%;
+  color: #111;
+  display: inline-flex;
+  font-size: 0.85rem;
+  height: 2.8rem;
+  justify-content: center;
+  padding-left: 0.12rem;
+  width: 2.8rem;
+}
+.audioBody {
+  min-width: 0;
+}
+.audioMeta {
+  align-items: baseline;
+  display: flex;
+  gap: 0.55rem;
+  justify-content: space-between;
+  margin-bottom: 0.7rem;
+  min-width: 0;
+}
+.audioMeta strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.audioMeta span,
+.timeRow,
+.providerNote {
+  color: #bdc2c4;
+  font-size: 0.78rem;
+}
+.range {
+  accent-color: #d5b15c;
+  cursor: pointer;
+  display: block;
+  width: 100%;
+}
+.timeRow {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 0.38rem;
+}
+.audioActions,
+.controlRow {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+.textButton,
+.speedSelect {
+  border-color: #667075;
+  font-size: 0.74rem;
+  padding: 0.25rem 0.48rem;
+}
+.speedSelect {
+  background: #262c2f;
+  color: #fff;
+}
+.error {
+  color: #b42318;
+  margin: 0.7rem 0 0;
+}
+.audioPlayer .error {
+  grid-column: 1 / -1;
+  color: #ffb4ab;
+}
+.miniPlayer {
+  align-items: center;
+  background: #171a1c;
+  border-top: 2px solid #d5b15c;
+  bottom: 0;
+  box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.18);
+  color: #fff;
+  display: flex;
+  gap: 0.75rem;
+  left: 0;
+  padding: 0.7rem max(1rem, calc((100vw - 1240px) / 2));
+  position: fixed;
+  right: 0;
+  z-index: 40;
+}
+.miniCopy {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.miniCopy strong,
+.miniCopy span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.miniCopy span,
+.miniTime {
+  color: #bdc2c4;
+  font-size: 0.75rem;
+}
+.videoPlayer {
+  background: #080909;
+  color: #fff;
+  outline: none;
+  position: relative;
+}
+.videoPlayer:focus-visible {
+  box-shadow: 0 0 0 3px #d5b15c;
+}
+.videoElement {
+  aspect-ratio: 16 / 9;
+  display: block;
+  max-height: 76vh;
+  object-fit: contain;
+  width: 100%;
+}
+.videoOverlay {
+  inset: 0;
+  pointer-events: none;
+  position: absolute;
+}
+.videoOverlay span {
+  background: rgba(0, 0, 0, 0.72);
+  left: 50%;
+  padding: 0.5rem 0.8rem;
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+.videoControls {
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.94) 32%);
+  bottom: 0;
+  left: 0;
+  padding: 2rem 1rem 0.85rem;
+  position: absolute;
+  right: 0;
+}
+.progressRow {
+  align-items: center;
+  display: grid;
+  font-size: 0.72rem;
+  gap: 0.6rem;
+  grid-template-columns: minmax(0, 1fr) auto;
+  margin-bottom: 0.65rem;
+}
+.controlSpacer {
+  flex: 1;
+}
+.volumeRange {
+  accent-color: #d5b15c;
+  max-width: 6rem;
+}
+.providerShell {
+  aspect-ratio: 16 / 9;
+  background: #111;
+  position: relative;
+}
+.providerShell iframe {
+  border: 0;
+  height: 100%;
+  inset: 0;
+  position: absolute;
+  width: 100%;
+}
+.providerNote {
+  margin: 0.55rem 0 0;
+}
+.locked {
+  background: #f3f0ea;
+  border-left: 3px solid #a00035;
+  padding: 1.5rem;
+}
+.locked h2 {
+  font-family: var(--heading-font);
+  margin: 0.2rem 0 0.5rem;
+}
+.lockEyebrow {
+  color: #a00035;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  margin: 0;
+  text-transform: uppercase;
+}
+.lockActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin-top: 1.1rem;
+}
+.downloadLink {
+  color: var(--brand-burgundy, #a00035);
+  display: inline-block;
+  font-size: 0.85rem;
+  font-weight: 700;
+  margin-top: 0.85rem;
+}
+@media (max-width: 680px) {
+  .audioPlayer {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .audioActions {
+    grid-column: 1 / -1;
+  }
+  .miniTime {
+    display: none;
+  }
+  .miniPlayer {
+    gap: 0.42rem;
+    padding: 0.55rem 0.75rem;
+  }
+  .miniPlayer .iconButton {
+    font-size: 0.67rem;
+    min-width: 2.25rem;
+    padding: 0.2rem;
+  }
+  .videoControls {
+    padding: 1.5rem 0.55rem 0.5rem;
+  }
+  .videoControls .textButton:nth-of-type(2),
+  .videoControls .textButton:nth-of-type(3),
+  .volumeRange {
+    display: none;
+  }
+  .speedSelect {
+    max-width: 4.4rem;
+  }
+}
+.gate {
+  min-width: 0;
+  max-width: 100%;
+  container-type: inline-size;
+}
+.editions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.4rem;
+  border-bottom: 1px solid #c6beb3;
+  margin-bottom: 1rem;
+}
+.editions button {
+  padding: 0.7rem 0;
+  color: var(--ink-soft);
+  background: none;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  min-height: 44px;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+}
+.editions button[aria-pressed="true"] {
+  color: #861437;
+  border-color: #861437;
+}
+.gate :focus-visible,
+.miniPlayer :focus-visible {
+  outline: 3px solid #c69d42;
+  outline-offset: 3px;
+}
+.audioPlayer {
+  background: #251c1f;
+  border: 0;
+  border-top: 3px solid #c8a24d;
+  padding: 1.25rem;
+  grid-template-columns: auto minmax(0, 1fr);
+}
+.audioActions {
+  grid-column: 1/-1;
+  justify-content: flex-end;
+}
+.audioMeta {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.2rem;
+}
+.audioMeta strong {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+}
+.artwork {
+  float: right;
+  margin-left: 0.8rem;
+  object-fit: cover;
+}
+.audioActions button,
+.textButton,
+.iconButton,
+.speedSelect {
+  min-height: 44px;
+  min-width: 44px;
+}
+.audioActions button:disabled {
+  opacity: 0.55;
+}
+.miniCopy {
+  text-align: left;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  color: inherit;
+}
+.expanded {
+  position: absolute;
+  bottom: 100%;
+  background: #241c1f;
+  padding: 1rem;
+  left: 0;
+  right: 0;
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.expanded input {
+  flex: 1;
+  min-width: 120px;
+  accent-color: #d5b15c;
+}
+.expanded select {
+  color: #241c1f;
+}
+.problem {
+  padding: 1rem;
+  background: #f8f2e9;
+  color: #67142d;
+  font-size: 0.94rem;
+}
+.problem button,
+.problem a,
+.error button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  text-decoration: underline;
+  padding: 0.4rem;
+}
+.timeline {
+  position: relative;
+  min-width: 0;
+}
+.timeline input {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+  min-height: 30px;
+}
+.buffer {
+  height: 3px;
+  background: #b7b2a8;
+  position: absolute;
+  left: 0;
+  bottom: 2px;
+}
+.videoControls {
+  position: static;
+  background: #201a1c;
+  padding: 0.65rem 1rem 1rem;
+}
+.videoPlayer:fullscreen {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.videoPlayer:fullscreen .videoElement {
+  flex: 1;
+  min-height: 0;
+  max-height: none;
+}
+.providerShell {
+  min-height: 200px;
+}
+@container (max-width: 550px) {
+  .audioPlayer {
+    padding: 0.9rem;
+    gap: 0.75rem;
+  }
+  .audioActions {
+    justify-content: flex-start;
+  }
+  .artwork,
+  .controlRow .volumeRange,
+  .controlSpacer {
+    display: none;
+  }
+  .controlRow {
+    gap: 0.32rem;
+  }
+  .videoControls {
+    padding: 0.5rem;
+  }
+  .controlRow .textButton:nth-of-type(2),
+  .controlRow .textButton:nth-of-type(3) {
+    display: none;
+  }
+  .progressRow {
+    margin-bottom: 0.25rem;
+  }
+  .controlRow button,
+  .controlRow select {
+    min-width: 38px;
+    font-size: 0.73rem;
+    min-height: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
+}

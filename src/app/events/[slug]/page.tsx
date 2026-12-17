@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Image from "next/image";
+import Image from "@/components/media/EditorialImage";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { JsonLd } from "@/components/page/JsonLd";

@@ -192,7 +192,7 @@ export interface MessageWithRelations extends Message {
   topics: Topic[];
 }
 
-export type BookFormatKind = "pdf" | "online-reader" | "flipbook" | "audio";
+export type BookFormatKind = "epub" | "pdf" | "online-reader" | "flipbook" | "audio";
 
 export interface BookFormat {
   kind: BookFormatKind;
@@ -247,9 +247,10 @@ export interface Book extends BaseModel {
   language: ContentLanguageCode;
   publishedAt: IsoDateString;
   price: Money;
-  accessType: "free" | "purchase" | "member";
+  accessType: "free" | "purchase" | "member" | "subscription" | "purchase_or_subscription";
   formats: BookFormat[];
-  reader?: { available: boolean; flipbookEnabled: boolean };
+  previewUrl?: string;
+  reader?: { available: boolean; flipbookEnabled: boolean; modes?: ("flipbook"|"pdf"|"epub"|"chapters")[] };
   isbn?: string;
   pageCount: number;
   chapters: BookChapter[];
@@ -272,6 +273,9 @@ export interface BookCategory extends BaseModel {
 }
 
 export interface PodcastEpisode extends BaseModel {
+  accessType?: string;
+  price?: Money;
+  nextEpisode?: {slug:string;title:string};
   slug: string;
   showTitle: string;
   episodeNumber: number;
@@ -288,7 +292,7 @@ export interface PodcastEpisode extends BaseModel {
   publishedAt: IsoDateString;
   durationSeconds: number;
   /** Delivery details are selected by an editor in Filament, never inferred from fixtures. */
-  episodeFormat?: "audio" | "video";
+  episodeFormat?: "audio" | "video" | "both";
   sourceType?: "upload" | "remote" | "youtube" | "embed";
   mediaUrl?: string;
   embedUrl?: string;
@@ -306,7 +310,7 @@ export interface PodcastWithRelations extends PodcastEpisode {
   topics: Topic[];
 }
 
-export type ClergyAnswerFormat = "written" | "video" | "written-and-video";
+export type ClergyAnswerFormat = "audio" | "written" | "video" | "written-and-video";
 
 export interface ClergyQuestion extends BaseModel<ModerationStatus> {
   slug: string;
@@ -321,6 +325,7 @@ export interface ClergyQuestion extends BaseModel<ModerationStatus> {
   submittedCountry: string;
   submittedDistrict?: string;
   answeredByAuthorId?: number;
+  hasMedia?: boolean;
   answerFormat: ClergyAnswerFormat;
   video?: VideoAsset;
   askedAt: IsoDateString;
@@ -560,6 +565,7 @@ export interface FooterPage {
 }
 
 export interface ArticleFilters {
+  author?: string;
   query?: string;
   category?: string;
   topic?: string;

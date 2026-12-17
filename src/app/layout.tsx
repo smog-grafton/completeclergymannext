@@ -1,3 +1,4 @@
+import { ReaderLayout } from "@/components/reader/ReaderLayout";
 import type { Metadata, Viewport } from "next";
 import { DM_Sans, Libre_Baskerville } from "next/font/google";
 import { Footer, SiteHeader } from "@/components/layout";
@@ -30,8 +31,12 @@ export async function generateMetadata(): Promise<Metadata> {
     siteMetadata(),
     contentRepository.getSiteConfig().catch(() => technicalSiteFallback),
   ]);
-  const title = typeof metadata.title === "string" ? metadata.title : site.organizationName;
-  return { ...metadata, title: { default: title, template: `%s | ${site.organizationName}` } };
+  const title =
+    typeof metadata.title === "string" ? metadata.title : site.organizationName;
+  return {
+    ...metadata,
+    title: { default: title, template: `%s | ${site.organizationName}` },
+  };
 }
 
 export const viewport: Viewport = {
@@ -39,7 +44,9 @@ export const viewport: Viewport = {
   colorScheme: "light",
 };
 
-export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default async function RootLayout({
+  children,
+}: Readonly<{ children: React.ReactNode }>) {
   const responses = await Promise.allSettled([
     contentRepository.getSiteConfig(),
     contentRepository.getSocialLinks(),
@@ -53,18 +60,51 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
     contentRepository.searchResources("", { limit: 40 }),
     contentRepository.getFooterPages(),
   ]);
-  const value = <T,>(index: number, fallback: T): T => responses[index]?.status === "fulfilled" ? responses[index].value as T : fallback;
+  const value = <T,>(index: number, fallback: T): T =>
+    responses[index]?.status === "fulfilled"
+      ? (responses[index].value as T)
+      : fallback;
   const site = value(0, technicalSiteFallback);
-  const socialLinks = value(1, [] as Awaited<ReturnType<typeof contentRepository.getSocialLinks>>);
-  const primary = value(2, undefined as Awaited<ReturnType<typeof contentRepository.getNavigation>>);
-  const features = value(3, undefined as Awaited<ReturnType<typeof contentRepository.getNavigation>>);
-  const drawer = value(4, undefined as Awaited<ReturnType<typeof contentRepository.getNavigation>>);
-  const footerExplore = value(5, undefined as Awaited<ReturnType<typeof contentRepository.getNavigation>>);
-  const footerFeatures = value(6, undefined as Awaited<ReturnType<typeof contentRepository.getNavigation>>);
-  const footerOrganisation = value(7, undefined as Awaited<ReturnType<typeof contentRepository.getNavigation>>);
-  const footerAccount = value(8, undefined as Awaited<ReturnType<typeof contentRepository.getNavigation>>);
-  const searchResults = value(9, [] as Awaited<ReturnType<typeof contentRepository.searchResources>>);
-  const managedFooterPages = value(10, [] as Awaited<ReturnType<typeof contentRepository.getFooterPages>>);
+  const socialLinks = value(
+    1,
+    [] as Awaited<ReturnType<typeof contentRepository.getSocialLinks>>,
+  );
+  const primary = value(
+    2,
+    undefined as Awaited<ReturnType<typeof contentRepository.getNavigation>>,
+  );
+  const features = value(
+    3,
+    undefined as Awaited<ReturnType<typeof contentRepository.getNavigation>>,
+  );
+  const drawer = value(
+    4,
+    undefined as Awaited<ReturnType<typeof contentRepository.getNavigation>>,
+  );
+  const footerExplore = value(
+    5,
+    undefined as Awaited<ReturnType<typeof contentRepository.getNavigation>>,
+  );
+  const footerFeatures = value(
+    6,
+    undefined as Awaited<ReturnType<typeof contentRepository.getNavigation>>,
+  );
+  const footerOrganisation = value(
+    7,
+    undefined as Awaited<ReturnType<typeof contentRepository.getNavigation>>,
+  );
+  const footerAccount = value(
+    8,
+    undefined as Awaited<ReturnType<typeof contentRepository.getNavigation>>,
+  );
+  const searchResults = value(
+    9,
+    [] as Awaited<ReturnType<typeof contentRepository.searchResources>>,
+  );
+  const managedFooterPages = value(
+    10,
+    [] as Awaited<ReturnType<typeof contentRepository.getFooterPages>>,
+  );
   const brand = {
     name: site.organizationName,
     shortName: site.shortName,
@@ -75,52 +115,114 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   const footerGroups = [
     { id: "explore", label: "Explore", links: footerExplore?.items ?? [] },
     { id: "features", label: "Features", links: footerFeatures?.items ?? [] },
-    { id: "organisation", label: "Organisation", links: footerOrganisation?.items ?? [] },
+    {
+      id: "organisation",
+      label: "Organisation",
+      links: footerOrganisation?.items ?? [],
+    },
     { id: "account", label: "Account", links: footerAccount?.items ?? [] },
   ];
   for (const page of managedFooterPages) {
     const id = page.group.toLowerCase().replace(/\s+/g, "-");
-    const group = footerGroups.find((entry) => entry.id === id) ?? (() => {
-      const created = { id, label: page.group, links: [] as NonNullable<typeof footerOrganisation>["items"] };
-      footerGroups.push(created);
-      return created;
-    })();
-    group.links.push({ id: page.id, label: page.label, href: page.href, external: false });
+    const group =
+      footerGroups.find((entry) => entry.id === id) ??
+      (() => {
+        const created = {
+          id,
+          label: page.group,
+          links: [] as NonNullable<typeof footerOrganisation>["items"],
+        };
+        footerGroups.push(created);
+        return created;
+      })();
+    group.links.push({
+      id: page.id,
+      label: page.label,
+      href: page.href,
+      external: false,
+    });
   }
 
   return (
     <html lang="en" className={`${sans.variable} ${editorial.variable}`}>
       <body>
-        <AccountAuthProvider><MediaPlaybackProvider>
-        <a className="skip-link" href="#main-content">Skip to content</a>
-        <div className="site-canvas">
-          <SiteHeader
-            announcement={site.announcement && site.announcement.isVisible ? { id: String(site.announcement.id), message: site.announcement.text, href: site.announcement.href, linkLabel: site.announcement.ctaLabel } : null}
-            brand={brand}
-            primaryItems={primary?.items}
-            featureItems={features?.items}
-            drawerContent={{ utilityItems: drawer?.items, missionHeading: "For the work of ministry", mission: site.footer.missionStatement }}
-            searchConfig={{
-              label: `Search ${site.organizationName} resources`,
-              placeholder: "Search articles, books, messages, and more",
-              emptyMessage: "Begin with a title, topic, or ministry question.",
-              noResultsMessage: "No resources match that search yet.",
-              items: searchResults.map((result) => ({ id: `${result.type}-${result.id}`, title: result.title, href: result.href, type: result.type.replaceAll("-", " "), excerpt: result.excerpt })),
-            }}
-          />
-          <main id="main-content">{children}</main>
-          <Footer
-            brand={brand}
-            aboutLink={footerOrganisation?.items.find((item) => item.href === "/about")}
-            groups={footerGroups}
-            legalLinks={site.footer.legalLinks}
-            mission={site.footer.missionStatement}
-            copyright={site.footer.copyright}
-            socialLinks={socialLinks.map((link) => ({ id: link.platform, label: link.label, href: link.href, icon: link.platform as "instagram" | "linkedin" | "youtube" | "x" | "website" }))}
-            newsletter={{ eyebrow: "Stay connected", heading: site.footer.newsletterHeading, description: site.footer.newsletterDescription, placeholder: "Your email address", buttonLabel: "Subscribe", successMessage: "Thank you. Your place in the community is reserved." }}
-          />
-        </div>
-        </MediaPlaybackProvider></AccountAuthProvider>
+        <AccountAuthProvider>
+          <MediaPlaybackProvider>
+            <a className="skip-link" href="#main-content">
+              Skip to content
+            </a>
+            <ReaderLayout
+              header={
+                <SiteHeader
+                  key="reader-header"
+                  announcement={
+                    site.announcement && site.announcement.isVisible
+                      ? {
+                          id: String(site.announcement.id),
+                          message: site.announcement.text,
+                          href: site.announcement.href,
+                          linkLabel: site.announcement.ctaLabel,
+                        }
+                      : null
+                  }
+                  brand={brand}
+                  primaryItems={primary?.items}
+                  featureItems={features?.items}
+                  drawerContent={{
+                    utilityItems: drawer?.items,
+                    missionHeading: "For the work of ministry",
+                    mission: site.footer.missionStatement,
+                  }}
+                  searchConfig={{
+                    label: `Search ${site.organizationName} resources`,
+                    placeholder: "Search articles, books, messages, and more",
+                    emptyMessage:
+                      "Begin with a title, topic, or ministry question.",
+                    noResultsMessage: "No resources match that search yet.",
+                    items: searchResults.map((result) => ({
+                      id: `${result.type}-${result.id}`,
+                      title: result.title,
+                      href: result.href,
+                      type: result.type.replaceAll("-", " "),
+                      excerpt: result.excerpt,
+                    })),
+                  }}
+                />
+              }
+              footer={
+                <Footer
+                  key="reader-footer"
+                  brand={brand}
+                  aboutLink={footerOrganisation?.items.find(
+                    (item) => item.href === "/about",
+                  )}
+                  groups={footerGroups}
+                  legalLinks={site.footer.legalLinks}
+                  mission={site.footer.missionStatement}
+                  copyright={site.footer.copyright}
+                  socialLinks={socialLinks.map((link) => ({
+                    id: link.platform,
+                    label: link.label,
+                    href: link.href,
+                    icon: link.platform as
+                      "instagram" | "linkedin" | "youtube" | "x" | "website",
+                  }))}
+                  newsletter={{
+                    eyebrow: "Stay connected",
+                    heading: site.footer.newsletterHeading,
+                    description: site.footer.newsletterDescription,
+                    placeholder: "Your email address",
+                    buttonLabel: "Subscribe",
+                    successMessage:
+                      "Thank you. Your place in the community is reserved.",
+                  }}
+                />
+              }
+            >
+              {children}
+            </ReaderLayout>
+          </MediaPlaybackProvider>
+        </AccountAuthProvider>
       </body>
     </html>
   );

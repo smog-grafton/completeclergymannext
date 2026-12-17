@@ -6,7 +6,7 @@ export function firstParam(value: string | string[] | undefined) {
 
 export function dateLabel(value?: string) {
   if (!value) return "";
-  return new Intl.DateTimeFormat("en", { day: "numeric", month: "long", year: "numeric" }).format(new Date(value));
+  return new Intl.DateTimeFormat("en", { day: "numeric", month: "long", year: "numeric",timeZone:"Africa/Kampala" }).format(new Date(value));
 }
 
 export function languageLabel(value?: string) {

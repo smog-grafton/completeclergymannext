@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Image from "next/image";
+import Image from "@/components/media/EditorialImage";
 import { notFound } from "next/navigation";
 import { SectionSubnav } from "@/components/layout";
 import { SubmissionForm } from "@/components/page/SubmissionForm";

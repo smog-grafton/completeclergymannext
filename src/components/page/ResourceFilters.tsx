@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 
 export interface FilterOption {
   value: string;
@@ -30,51 +30,127 @@ export function ResourceFilters({ filters }: ResourceFiltersProps) {
   const searchParams = useSearchParams();
   const [isPending, startTransition] = useTransition();
 
-  function update(name: string, value: string) {
-    const next = new URLSearchParams(searchParams.toString());
-    if (value) next.set(name, value);
-    else next.delete(name);
-    next.delete("page");
-    const query = next.toString();
-    startTransition(() => router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false }));
+  const [expanded, open] = useState(false);
+  const form = useRef<HTMLFormElement>(null);
+  const pending = useRef(0);
+  const selected = filters.filter(
+    (f) => f.type !== "search" && searchParams.get(f.name),
+  ).length;
+  const canFold =
+    filters.some((f) => f.type === "search") && filters.length > 1;
+  useEffect(() => () => clearTimeout(pending.current), []);
+  useEffect(() => {
+    const input = form.current?.querySelector<HTMLInputElement>(
+      'input[type="search"]',
+    );
+    if (input && input !== document.activeElement)
+      input.value = searchParams.get(input.name) ?? "";
+  }, [searchParams]);
+  function update(delay = 0) {
+    clearTimeout(pending.current);
+    pending.current = window.setTimeout(() => {
+      if (!form.current) return;
+      const next = new URLSearchParams(searchParams.toString());
+      for (const [name, value] of new FormData(form.current)) {
+        if (String(value).trim()) next.set(name, String(value).trim());
+        else next.delete(name);
+      }
+      next.delete("page");
+      const query = next.toString();
+      startTransition(() =>
+        router.replace(query ? `${pathname}?${query}` : pathname, {
+          scroll: false,
+        }),
+      );
+    }, delay);
   }
-
   return (
-    <form className="filter-bar" aria-label="Filter resources" onSubmit={(event) => event.preventDefault()}>
+    <form
+      ref={form}
+      className="filter-bar"
+      data-folded={canFold && !expanded}
+      aria-busy={isPending}
+      aria-label="Filter resources"
+      onSubmit={(event) => {
+        event.preventDefault();
+        update();
+      }}
+    >
+      {canFold && (
+        <button
+          type="button"
+          className="show-filters"
+          aria-expanded={expanded}
+          onClick={() => open(!expanded)}
+        >
+          {expanded ? "Close" : "Filters"}
+          {selected ? " (" + selected + ")" : ""}
+        </button>
+      )}
       {filters.map((filter) => {
         const value = searchParams.get(filter.name) ?? "";
         const id = `filter-${filter.name}`;
         const isSearch = filter.type === "search";
 
         return (
-          <div key={filter.name} className="form-field">
-            <label className="field-label" htmlFor={id}>{filter.label}</label>
+          <div
+            key={filter.name}
+            className="form-field"
+            data-filter={isSearch ? "search" : "select"}
+          >
+            <label className="field-label" htmlFor={id}>
+              {filter.label}
+            </label>
             {isSearch ? (
               <input
                 className="field"
                 id={id}
+                name={filter.name}
                 type="search"
                 defaultValue={value}
                 placeholder={filter.placeholder ?? "Search"}
-                onChange={(event) => update(filter.name, event.target.value)}
+                onChange={() => update(isSearch ? 300 : 0)}
               />
             ) : (
               <select
                 className="field"
                 id={id}
-                value={value}
-                onChange={(event) => update(filter.name, event.target.value)}
+                name={filter.name}
+                key={value}
+                defaultValue={value}
+                onChange={() => update(isSearch ? 300 : 0)}
               >
                 <option value="">All</option>
                 {filter.options?.map((option) => (
-                  <option key={option.value} value={option.value}>{option.label}</option>
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
                 ))}
               </select>
             )}
           </div>
         );
       })}
-      {isPending ? <span className="sr-only" role="status">Updating results</span> : null}
+      {searchParams.size > 0 && (
+        <button
+          type="button"
+          className="text-link reset-filters"
+          onClick={() => {
+            clearTimeout(pending.current);
+            form.current?.querySelectorAll("input,select").forEach((el) => {
+              (el as HTMLInputElement).value = "";
+            });
+            router.replace(pathname, { scroll: false });
+          }}
+        >
+          Clear filters
+        </button>
+      )}
+      {isPending ? (
+        <span className="sr-only" role="status">
+          Updating results
+        </span>
+      ) : null}
     </form>
   );
 }

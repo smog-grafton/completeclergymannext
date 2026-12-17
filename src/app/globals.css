@@ -208,3 +208,60 @@ select.field { appearance: auto; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
 }
+
+.two-column-detail > * { min-width: 0; overflow-wrap: anywhere; }
+.reader-with-chapters { display: grid; gap: 18px; grid-template-columns: minmax(0, 1fr) minmax(180px, 250px); }
+@media (max-width: 767px) {
+  .two-column-detail, .reader-with-chapters { grid-template-columns: minmax(0, 1fr); }
+  .episode-detail .sticky-column { display: grid; grid-template-columns: minmax(90px, 34%) 1fr; gap: 1rem; align-items: center; }
+  .episode-detail .sticky-column .surface-panel { padding: .6rem 0; border: none; margin-top: 0 !important; }
+  .episode-detail .detail-title { font-size: clamp(2rem, 9.8vw, 3.2rem); line-height: 1.07; }
+  .episode-detail .detail-subtitle { font-size: 1.1rem; }
+  .episode-detail .surface-panel { padding: 1.25rem; }
+}
+
+body:has(main[data-reading]) { overflow:hidden; overscroll-behavior:none; }
+body:has(main[data-reading]) aside[aria-label="Now playing"]{display:none}
+
+/* Catalogue, contributor and purchase journeys */
+.page-intro .eyebrow { font-size: .7rem; color: var(--brand-burgundy); margin-bottom: .75rem; }
+.page-intro h1, .detail-title { text-wrap: balance; line-height: 1.04; }
+.filter-bar { grid-template-columns: repeat(auto-fit, minmax(min(178px, 100%),1fr)); gap: 14px; }
+.filter-bar [data-filter] { min-width: 0; }
+.filter-bar .field { text-overflow: ellipsis; }
+.show-filters, .reset-filters, .share-resource button { background: none; border: 0; padding: 0; min-height: 44px; }
+.show-filters { display: none; }
+.reset-filters { justify-self: start; }
+.share-resource { display: flex; flex-wrap: wrap; gap: .8rem; align-items: center; overflow-wrap: anywhere; font-size: .9rem; }
+.checkout-content { max-width: 940px; }
+.checkout-content h1 { margin: 1.2rem 0 2rem; }
+.checkout-grid { display: grid; grid-template-columns: minmax(150px, .4fr) minmax(0,1fr); gap: 6%; }
+.checkout-grid aside { color: var(--ink-soft); font-size: .9rem; }
+.checkout-order h2 { font: 500 clamp(1.7rem,3vw,2.5rem)/1.13 var(--heading-font); text-wrap: balance; margin: .7rem 0; }
+.checkout-order strong { color: var(--brand-burgundy); font-size: 1.1rem; }
+.checkout-order p:not(.eyebrow) { max-width: 48ch; margin: 1.2rem 0; color: var(--ink-soft); }
+.purchase-links { display: flex; gap: .8rem; flex-wrap: wrap; align-items: center; margin-top: 1.5rem; }
+.contributor { display: flex; align-items: center; gap: 2rem; max-width: 850px; }
+.contributor img { aspect-ratio: 1; border-radius: 50%; object-fit: cover; }
+.contributor ~ section { margin-top: clamp(36px, 5vw, 75px); }
+@media (max-width: 767px) {
+ .page { padding-top: 28px; }
+ .page-intro { padding: .5rem 0 1.5rem; }
+ .page-intro h1, .detail-title, .episode-detail .detail-title { font-size: clamp(1.9rem, 9vw, 3rem); letter-spacing: -.04em; line-height: 1.08; text-wrap: pretty; }
+ .page-intro p:not(.eyebrow), .detail-subtitle { font-size: 1.04rem; line-height: 1.5; }
+ .filter-bar { grid-template-columns: minmax(0, 1fr) auto; gap: .75rem; padding: 12px; margin-bottom: 1.5rem; }
+ .filter-bar [data-filter=select], .reset-filters { grid-column: 1/-1; }
+ .filter-bar[data-folded=true] [data-filter=select] { display: none; }
+ .filter-bar [data-filter=search] { grid-row: 1; grid-column: 1; }
+ .filter-bar .field { font-size: 1rem; }
+ .show-filters { display: block; grid-column: 2; grid-row: 1; padding: .4rem .7rem; font-size: .83rem; color: var(--brand-burgundy); border: 1px solid currentColor; font-weight: 600; }
+ .checkout-grid { display: flex; flex-direction: column; gap: 1.25rem; }
+ .checkout-grid aside { display: grid; grid-template-columns: 70px 1fr; gap: 1rem; align-items:center; }
+ .checkout-content h1 { margin-bottom: 1.25rem; }
+ .checkout-order { padding: 1.3rem; }
+ .purchase-links > * { flex: 1 1 100%; justify-content: center; }
+ .contributor { align-items: start; flex-direction: column; gap: 1.2rem; }
+ .contributor img { width: 88px; }
+}
+body:has([data-inline-playing="true"], [data-playing-video="true"]) aside[aria-label="Now playing"] {display: none}
+body:has(aside[aria-label="Now playing"]) footer {padding-bottom:calc(92px + env(safe-area-inset-bottom))}

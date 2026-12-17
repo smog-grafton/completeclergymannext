@@ -1,4 +1,4 @@
-import Image from "next/image";
+import Image from "@/components/media/EditorialImage";
 import Link from "next/link";
 
 import { mediaAlt, mediaUrl, type EditorialAuthor } from "./editorial-types";
@@ -21,7 +21,7 @@ function formatDate(value?: string | null) {
   return new Intl.DateTimeFormat("en", {
     day: "numeric",
     month: "short",
-    year: "numeric",
+    year: "numeric", timeZone:"Africa/Kampala",
   }).format(date);
 }
 
@@ -72,7 +72,7 @@ export function AuthorMeta({
             </span>
           )}
           <span className={styles.authorCopy}>
-            {author.slug ? (
+            {author.slug && author.slug!=="complete-clergyman" ? (
               <Link className={styles.authorName} href={"/authors/" + author.slug}>
                 {name}
               </Link>

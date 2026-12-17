@@ -1,5 +1,5 @@
 import Link from "next/link";
-import Image from "next/image";
+import Image from "@/components/media/EditorialImage";
 import styles from "./site-header.module.css";
 import type { SiteBrand } from "./navigation.types";
 

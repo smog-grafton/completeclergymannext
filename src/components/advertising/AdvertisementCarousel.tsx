@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import Image from "@/components/media/EditorialImage";
 import { useEffect, useId, useMemo, useState } from "react";
 
 import type { Advertisement } from "@/types";

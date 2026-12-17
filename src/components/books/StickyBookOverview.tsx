@@ -1,4 +1,5 @@
-import Link from "next/link";
+import { ReadingActions } from "./ReadingActions";
+
 import type { ReactNode } from "react";
 
 import type { BookWithRelations, RichTextBlock } from "@/types";
@@ -18,55 +19,42 @@ export interface StickyBookOverviewProps {
 
 export function StickyBookOverview({
   book,
-  purchaseHref,
-  sampleHref,
-  audioHref,
   children,
   className,
 }: StickyBookOverviewProps) {
-  const hasAudio = book.formats.some((format) => format.kind === "audio" && format.isAvailable);
-  const classes = [styles.stickyBookOverview, className].filter(Boolean).join(" ");
-  const destination = purchaseHref ?? "/checkout?book=" + encodeURIComponent(book.slug);
-  const isFree = book.accessType === "free";
-  const primaryHref = isFree ? (sampleHref ?? "/books/" + book.slug + "/read") : destination;
-
+  const classes = [styles.stickyBookOverview, className]
+    .filter(Boolean)
+    .join(" ");
   return (
     <article className={classes}>
       <aside className={styles.bookAside}>
         <div className={styles.bookSticky}>
           <BookCover book={book} size="large" priority />
-          <p className={styles.bookPrice}>{formatPrice(book.price.amount, book.price.currency)}</p>
-          <Link className={styles.bookPrimaryAction} href={primaryHref}>
-            {isFree ? "Read this book" : "Buy this book"}
-          </Link>
-          <div className={styles.bookFormats} aria-label="Available formats">
-            {book.formats
-              .filter((format) => format.isAvailable)
-              .map((format) => (
-                <span key={format.kind}>{format.label}</span>
-              ))}
-          </div>
         </div>
       </aside>
       <div className={styles.bookDetail}>
         <p className={styles.bookEyebrow}>Book</p>
         <h1 className={styles.bookDetailTitle}>{book.title}</h1>
-        {book.subtitle ? <p className={styles.bookDetailSubtitle}>{book.subtitle}</p> : null}
-        <p className={styles.bookAuthors}>By {book.authors.map((author) => author.name).join(", ")}</p>
-        <div className={styles.bookActions}>
-          <Link className={styles.bookPrimaryAction} href={primaryHref}>
-            {isFree ? "Read now" : "Buy now"}
-          </Link>
-          <Link className={styles.bookSecondaryAction} href={sampleHref ?? "/books/" + book.slug + "/read"}>
-            {isFree ? "Open reader" : "Read a sample"}
-          </Link>
-          {hasAudio ? (
-            <Link className={styles.bookSecondaryAction} href={audioHref ?? "/books/" + book.slug + "/audio"}>
-              Listen to audio
-            </Link>
-          ) : null}
+        {book.subtitle ? (
+          <p className={styles.bookDetailSubtitle}>{book.subtitle}</p>
+        ) : null}
+        {book.authors.length > 0 && (
+          <p className={styles.bookAuthors}>
+            By {book.authors.map((author) => author.name).join(", ")}
+          </p>
+        )}
+        <ReadingActions
+          slug={book.slug}
+          legacyReader={book.reader}
+          legacyText={book.chapters.some((c) => Boolean(c.bodyHtml))}
+          purchasable={book.price.amount > 0}
+          hasAudio={!!book.hasMedia}
+          price={formatPrice(book.price.amount, book.price.currency)}
+          preview={book.previewUrl}
+        />
+        <div className={styles.bookDescription}>
+          {children ?? <RichText blocks={book.description} />}
         </div>
-        <div className={styles.bookDescription}>{children ?? <RichText blocks={book.description} />}</div>
         <dl className={styles.bookFacts}>
           {book.isbn ? (
             <div>
@@ -74,13 +62,19 @@ export function StickyBookOverview({
               <dd>{book.isbn}</dd>
             </div>
           ) : null}
-          <div>
-            <dt>Pages</dt>
-            <dd>{book.pageCount}</dd>
-          </div>
+          {book.pageCount > 0 && (
+            <div>
+              <dt>Pages</dt>
+              <dd>{book.pageCount}</dd>
+            </div>
+          )}
           <div>
             <dt>Published</dt>
-            <dd>{new Intl.DateTimeFormat("en", { year: "numeric" }).format(new Date(book.publishedAt))}</dd>
+            <dd>
+              {new Intl.DateTimeFormat("en", { year: "numeric" }).format(
+                new Date(book.publishedAt),
+              )}
+            </dd>
           </div>
           <div>
             <dt>Language</dt>
@@ -89,7 +83,9 @@ export function StickyBookOverview({
           {book.categories.length ? (
             <div>
               <dt>Categories</dt>
-              <dd>{book.categories.map((category) => category.name).join(", ")}</dd>
+              <dd>
+                {book.categories.map((category) => category.name).join(", ")}
+              </dd>
             </div>
           ) : null}
         </dl>
@@ -103,7 +99,11 @@ export function RichText({ blocks }: { blocks: RichTextBlock[] }) {
     <>
       {blocks.map((block, index) => {
         if (block.type === "heading") {
-          return block.level === 2 ? <h2 key={index}>{block.text}</h2> : <h3 key={index}>{block.text}</h3>;
+          return block.level === 2 ? (
+            <h2 key={index}>{block.text}</h2>
+          ) : (
+            <h3 key={index}>{block.text}</h3>
+          );
         }
         if (block.type === "quote") {
           return (

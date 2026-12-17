@@ -26,7 +26,7 @@ export function AccountAuthForm({ mode }: { mode: Mode }) {
       saveAccessToken(body.data.token);
       await refresh();
       const requestedNext = searchParams.get("next");
-      const destination = requestedNext?.startsWith("/") && !requestedNext.startsWith("//") ? requestedNext : "/account";
+      const destination = requestedNext?.startsWith("/") && !requestedNext.startsWith("//") && !requestedNext.includes("\\") ? requestedNext : "/account";
       router.replace(destination);
     } catch (reason) { setError(reason instanceof Error ? reason.message : "We could not sign you in."); }
     finally { setPending(false); }

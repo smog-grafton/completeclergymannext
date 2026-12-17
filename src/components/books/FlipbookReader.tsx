@@ -4,7 +4,7 @@ import { PdfReader } from "./PdfReader";
 
 /**
  * Compatibility entry point for existing imports. All flipbook reading now
- * uses the protected PDF.js reader and StPageFlip presentation layer, rather
+ * uses the protected PDF.js reader and OpenPageFlip presentation layer, rather
  * than a separate public-image pager.
  */
 export function FlipbookReader({ slug, title }: { slug: string; title: string }) {

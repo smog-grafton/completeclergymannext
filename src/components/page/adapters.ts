@@ -73,6 +73,8 @@ export function toPodcastResource(podcast: PodcastWithRelations): PodcastResourc
     imageAlt: podcast.artwork.alt,
     kind: "podcast",
     episodeNumber: podcast.episodeNumber,
+    accessLabel: podcast.accessType==="free"?"Free":podcast.price?.amount&&["purchase","purchase_or_subscription"].includes(podcast.accessType??"")?new Intl.NumberFormat("en-UG",{style:"currency",currency:podcast.price.currency}).format(podcast.price.amount):["member","subscription","purchase_or_subscription"].includes(podcast.accessType??"")?"Membership":undefined,
+    episodeFormat: podcast.episodeFormat, hasMedia: podcast.hasMedia,
     host: podcast.host.name,
     guest: podcast.guestName,
     duration: podcast.durationSeconds,

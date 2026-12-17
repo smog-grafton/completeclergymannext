@@ -18,7 +18,7 @@ export default async function ArticlesPage({ searchParams }: { searchParams: Pro
     contentRepository.getArticles({ perPage: 100 }),
     contentRepository.getArticles({ perPage: 100 }),
     contentRepository.getArticles({
-      query: firstParam(params.q),
+      query: firstParam(params.q),author:firstParam(params.author),
       category: firstParam(params.category),
       topic: firstParam(params.topic),
       language: firstParam(params.language) as "en" | "lg" | "sw" | undefined,
@@ -36,6 +36,7 @@ export default async function ArticlesPage({ searchParams }: { searchParams: Pro
         <ResourceFilters
           filters={[
             { name: "q", label: "Search", type: "search", placeholder: "Search articles" },
+            {name:"author",label:"Author",options:[...new Map(categories.data.map(a=>[a.author.slug,a.author.name])).entries()].map(([value,label])=>({value,label}))},
             { name: "category", label: "Category", options: categoryOptions },
             { name: "topic", label: "Topic", options: topicOptions },
             { name: "language", label: "Language", options: [{ value: "en", label: "English" }, { value: "lg", label: "Luganda" }, { value: "sw", label: "Swahili" }] },

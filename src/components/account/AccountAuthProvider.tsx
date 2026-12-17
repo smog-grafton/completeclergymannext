@@ -9,6 +9,7 @@ export type AccountUser = {
   email?: string | null;
   phone?: string | null;
   country?: string | null;
+  avatarUrl?: string | null;
   marketingConsent?: boolean;
   status: "active" | "suspended" | "disabled";
 };

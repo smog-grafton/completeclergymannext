@@ -1,0 +1,157 @@
+.viewport,
+.scroll,
+.flip,
+.epub {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.scroll {
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-anchor: none;
+  touch-action: pan-x pan-y;
+  scrollbar-width: thin;
+}
+.rail {
+  position: relative;
+  margin: auto;
+}
+.sheet {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #fff;
+  isolation: isolate;
+  color: #181818;
+  overflow: hidden;
+  box-shadow: 0 1px 6px #3224191c;
+}
+.sheet canvas {
+  display: block;
+  filter: none;
+  opacity: 1;
+  mix-blend-mode: normal;
+}
+.words,
+.links {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  line-height: 1;
+  transform-origin: 0 0;
+  text-align: initial;
+  letter-spacing: normal;
+  word-spacing: normal;
+  -webkit-text-size-adjust: none;
+  text-size-adjust: none;
+  forced-color-adjust: none;
+  user-select: text;
+  --min-font-size: 1;
+  --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size));
+  --min-font-size-inv: calc(1 / var(--min-font-size));
+}
+.words :is(span, br) {
+  position: absolute;
+  color: transparent;
+  white-space: pre;
+  cursor: text;
+  transform-origin: 0 0;
+  user-select: text;
+}
+.words > :not(:global(.markedContent)),
+.words :global(.markedContent) span:not(:global(.markedContent)) {
+  --font-height: 0;
+  --scale-x: 1;
+  --rotate: 0deg;
+  font-size: calc(var(--text-scale-factor) * var(--font-height));
+  transform: rotate(var(--rotate)) scaleX(var(--scale-x))
+    scale(var(--min-font-size-inv));
+}
+.words :global(.markedContent) {
+  display: contents;
+}
+.words ::selection {
+  background: #6f8eff52;
+  color: transparent;
+}
+.words [data-match] {
+  background: #ffc20070;
+}
+.links {
+  pointer-events: none;
+}
+.links a {
+  position: absolute;
+  display: block;
+  pointer-events: auto;
+}
+.links a:hover {
+  background: #e5bf392f;
+}
+.flip {
+  display: grid;
+  place-items: center;
+  touch-action: pan-y;
+}
+.binding {
+  position: relative;
+  flex: none;
+  transition: translate 0.41s cubic-bezier(0.25, 0.65, 0.25, 1);
+  transform-origin: 50% 50%;
+}
+.leaf {
+  background: white;
+  overflow: hidden;
+  color: #22191e;
+}
+.leaf img {
+  display: block;
+  object-fit: contain;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  max-width: none;
+  filter: none;
+}
+.leaf:global(.opf-page--flat) {
+  box-shadow:
+    0 1px 3px #33231a38,
+    0 4px 0 -2px #f9f8f0,
+    0 5px 0 -2px #b9b2a8,
+    0 9px 18px -10px #110b0666;
+}
+.binding[data-open="true"] .leaf:global(.opf-page--flat):after {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 5%;
+  background: linear-gradient(90deg, #301f111e, transparent);
+}
+.binding[data-open="true"] .leaf:global(.opf-page--left):after {
+  left: auto;
+  right: 0;
+  transform: rotate(180deg);
+}
+.flip[data-busy="true"] .binding {
+  pointer-events: none;
+}
+.epub {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  place-items: center;
+  overscroll-behavior: none;
+}
+.epub iframe {
+  border: 0;
+  display: block;
+  background: #fff;
+  box-shadow: 0 0 4px #4330190d;
+}
+@media (prefers-reduced-motion: reduce) {
+  .binding {
+    transition: none;
+  }
+}
