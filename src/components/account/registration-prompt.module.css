@@ -1,0 +1,144 @@
+.dialog {
+  background: var(--surface);
+  border: 0;
+  box-shadow: 0 24px 64px rgba(24, 12, 16, 0.32);
+  color: var(--ink);
+  max-height: calc(100dvh - 2rem);
+  max-width: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0;
+  width: min(30rem, calc(100vw - 2rem));
+}
+
+.dialog::backdrop {
+  background: rgba(24, 18, 18, 0.62);
+}
+
+.dialog[open] {
+  animation: promptEnter 260ms cubic-bezier(0.22, 0.8, 0.25, 1);
+}
+
+@keyframes promptEnter {
+  from {
+    opacity: 0;
+    transform: translateY(1.25rem);
+  }
+}
+
+.banner {
+  align-items: start;
+  background: var(--brand-burgundy-dark);
+  color: #fff;
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: minmax(0, 1fr) auto;
+  padding: 1.25rem 1.25rem 1.9rem 2rem;
+}
+
+.heading {
+  font-family: var(--heading-font);
+  font-size: clamp(1.7rem, 5vw, 2.15rem);
+  font-weight: 400;
+  letter-spacing: -0.035em;
+  line-height: 1.15;
+  margin: 1.4rem 0 0;
+  outline: 0;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.close:focus-visible {
+  outline-color: #e6bf59;
+  outline-offset: -2px;
+}
+
+.content {
+  padding: 1.6rem 2rem 1.75rem;
+}
+
+.text {
+  color: var(--ink-soft);
+  font-size: 1.05rem;
+  line-height: 1.6;
+  margin: 0;
+}
+
+.actions {
+  display: grid;
+  gap: 0.6rem;
+  grid-template-columns: minmax(0, 1fr) auto;
+  margin-top: 1.5rem;
+}
+
+.register,
+.dismiss {
+  align-items: center;
+  border: 1px solid var(--brand-burgundy);
+  display: flex;
+  font-size: 1rem;
+  font-weight: 700;
+  justify-content: center;
+  line-height: 1.2;
+  min-height: 3rem;
+  padding: 0.6rem 1.25rem;
+  text-align: center;
+  transition: background-color var(--transition), border-color var(--transition);
+}
+
+.register {
+  background: var(--brand-burgundy);
+  color: #fff;
+}
+
+.register:hover {
+  background: var(--brand-burgundy-dark);
+  border-color: var(--brand-burgundy-dark);
+}
+
+.dismiss {
+  background: transparent;
+  border-color: var(--border-strong);
+  color: var(--ink);
+}
+
+.dismiss:hover {
+  background: var(--surface-muted);
+  border-color: var(--ink);
+}
+
+.signIn {
+  color: var(--ink-soft);
+  font-size: 0.93rem;
+  margin: 1.1rem 0 0;
+}
+
+.signIn a {
+  color: var(--brand-burgundy);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+/* On phones it rests at the bottom of the screen, within reach of a thumb. */
+@media (max-width: 560px) {
+  .dialog {
+    margin: auto 0 0;
+    max-height: 88dvh;
+    width: 100%;
+  }
+
+  .banner {
+    padding: 0.75rem 0.75rem 1.5rem 1.25rem;
+  }
+
+  .content {
+    padding: 1.35rem 1.25rem calc(1.4rem + env(safe-area-inset-bottom));
+  }
+}
+
+@media (max-width: 360px) {
+  .actions {
+    grid-template-columns: 1fr;
+  }
+}

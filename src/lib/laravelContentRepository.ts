@@ -22,6 +22,7 @@ import type {
   PodcastWithRelations,
   PrayerRequest,
   RecentResource,
+  RegistrationPrompt,
   RichTextBlock,
   SearchResult,
   SitePage,
@@ -109,6 +110,31 @@ function toAuthor(item?: Relation): Author {
 const toTopic = (item: Relation) => ({ ...stamp(item.id ?? 0), slug: item.slug, name: item.name, description: "" });
 const toCategory = (item?: Relation) => ({ ...stamp(item?.id ?? 0), slug: item?.slug ?? "resources", name: item?.name ?? "Resources", description: "" });
 const pageResult = <T, U>(source: ApiCollection<T>, map: (item: T) => U): PageResult<U> => ({ data: source.data.map(map), meta: { page: source.meta.current_page, perPage: source.meta.per_page, total: source.meta.total, totalPages: source.meta.last_page, hasMore: source.meta.current_page < source.meta.last_page, nextPage: source.meta.current_page < source.meta.last_page ? source.meta.current_page + 1 : null } });
+
+/** Used for any field the CMS record leaves empty, or until the record exists. */
+const registrationPromptDefaults: RegistrationPrompt = {
+  enabled: true,
+  delaySeconds: 60,
+  repeatAfterDays: 30,
+  heading: "Create your free account",
+  text: "Build a personal library, return to the page where you stopped reading, and keep track of the events you have registered for.",
+  buttonLabel: "Create account",
+};
+
+function toRegistrationPrompt(value: unknown): RegistrationPrompt {
+  const stored = value && typeof value === "object" ? value as Record<string, unknown> : {};
+  const text = (key: "heading" | "text" | "buttonLabel") => typeof stored[key] === "string" && stored[key].trim() ? stored[key].trim() : registrationPromptDefaults[key];
+  // Filament stores numeric inputs as strings, so coerce before validating.
+  const count = (key: "delaySeconds" | "repeatAfterDays") => Number(stored[key]) > 0 ? Number(stored[key]) : registrationPromptDefaults[key];
+  return {
+    enabled: typeof stored.enabled === "boolean" ? stored.enabled : registrationPromptDefaults.enabled,
+    delaySeconds: count("delaySeconds"),
+    repeatAfterDays: count("repeatAfterDays"),
+    heading: text("heading"),
+    text: text("text"),
+    buttonLabel: text("buttonLabel"),
+  };
+}
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   if (!apiBase) throw new Error("NEXT_PUBLIC_API_URL is required. Configure the Laravel API origin before starting the frontend.");
@@ -217,6 +243,7 @@ export const laravelContentRepository: ContentRepository = {
   async getTeamMembers() { return (await request<{ data: any[] }>("/team")).data.map((item): TeamMember => ({ ...stamp(item.id), slug: item.slug, name: item.name, role: item.role ?? "", shortBio: item.shortBio ?? "", biography: htmlBlocks(item.biography), photo: item.photo ? image(item.photo, item.name) : undefined, socialLinks: item.socialLinks ?? [], location: item.location })); },
   async getDonationCampaign() { return (await request<ApiSettings>("/settings")).data["donation.campaign"] as DonationCampaign; },
   async getCommunityOffering() { return (await request<ApiSettings>("/settings")).data["community.offering"] as CommunityOffering; },
+  async getRegistrationPrompt() { return toRegistrationPrompt((await request<ApiSettings>("/settings")).data["site.registration_prompt"]); },
   async getAboutOverview() { return toAboutPage((await request<{ data: ApiAboutPage }>("/pages/about")).data); },
   async getAboutPage(slug) { return toAboutPage((await request<{ data: ApiAboutPage }>(`/pages/about/${encodeURIComponent(slug)}`)).data); },
   async getRecentResources(limit = 8) {

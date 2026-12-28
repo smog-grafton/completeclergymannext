@@ -265,3 +265,5 @@ body:has(main[data-reading]) aside[aria-label="Now playing"]{display:none}
 }
 body:has([data-inline-playing="true"], [data-playing-video="true"]) aside[aria-label="Now playing"] {display: none}
 body:has(aside[aria-label="Now playing"]) footer {padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+html:has(dialog[data-registration-prompt][open]) { overflow: hidden; }
+html:has(dialog[data-registration-prompt][open]) body { padding-right: var(--scrollbar-width, 0); }

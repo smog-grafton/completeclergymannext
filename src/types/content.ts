@@ -444,6 +444,18 @@ export interface CommunityOffering extends BaseModel {
   signupLabels: string[];
 }
 
+/** Homepage invitation to register, managed under Site settings in Laravel. */
+export interface RegistrationPrompt {
+  enabled: boolean;
+  /** Seconds a visitor spends on the homepage before the invitation opens. */
+  delaySeconds: number;
+  /** Days before the invitation may be shown again on the same device. */
+  repeatAfterDays: number;
+  heading: string;
+  text: string;
+  buttonLabel: string;
+}
+
 export interface Announcement extends BaseModel {
   text: string;
   href: string;
@@ -709,6 +721,7 @@ export interface ContentRepository {
   getTeamMembers(): Promise<TeamMember[]>;
   getDonationCampaign(): Promise<DonationCampaign>;
   getCommunityOffering(): Promise<CommunityOffering>;
+  getRegistrationPrompt(): Promise<RegistrationPrompt>;
   getAboutOverview(): Promise<SitePage | undefined>;
   getAboutPage(slug: string): Promise<SitePage | undefined>;
   getRecentResources(limit?: number): Promise<RecentResource[]>;
