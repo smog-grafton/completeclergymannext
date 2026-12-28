@@ -350,6 +350,8 @@ export function SiteHeader({
       <NavigationDrawer
         content={resolvedDrawerContent}
         featureItems={featureItems}
+        featurePosition={featurePosition}
+        featuresLabel={featuresLabel}
         onClose={() => setDrawerOpen(false)}
         open={isDrawerOpen}
         primaryItems={resolvedPrimaryNavigation}

@@ -19,6 +19,9 @@ const focusableSelector = [
 export interface NavigationDrawerProps {
   content: NavigationDrawerContent;
   featureItems: NavigationItem[];
+  /** Zero-based place of Features among the main links, the same as in the desktop bar. */
+  featurePosition: number;
+  featuresLabel: string;
   onClose: () => void;
   open: boolean;
   primaryItems: NavigationItem[];
@@ -34,6 +37,32 @@ function DrawerLink({ item, onNavigate }: { item: NavigationItem; onNavigate: ()
       <span>{item.label}</span>
       {item.description ? <small>{item.description}</small> : null}
     </a>
+  );
+}
+
+/** The desktop Features menu, opened in place so nobody loses their spot in the list. */
+function FeatureGroup({ items, label, onNavigate }: { items: NavigationItem[]; label: string; onNavigate: () => void }) {
+  const [isOpen, setIsOpen] = useState(false);
+  const listId = useId();
+
+  return (
+    <div>
+      <button
+        aria-controls={listId}
+        aria-expanded={isOpen}
+        className={[styles.drawerLink, styles.drawerFeaturesButton].join(" ")}
+        onClick={() => setIsOpen((current) => !current)}
+        type="button"
+      >
+        <span>{label}</span>
+        <Icon className={[styles.featureChevron, isOpen ? styles.featureChevronOpen : ""].filter(Boolean).join(" ")} name="chevron-down" size={22} />
+      </button>
+      <div className={styles.drawerFeaturesList} hidden={!isOpen} id={listId}>
+        {items.map((item) => (
+          <DrawerLink item={item} key={item.id} onNavigate={onNavigate} />
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -102,6 +131,8 @@ function MinistrySection({
 export function NavigationDrawer({
   content,
   featureItems,
+  featurePosition,
+  featuresLabel,
   onClose,
   open,
   primaryItems,
@@ -252,7 +283,13 @@ export function NavigationDrawer({
         </div>
 
         <nav aria-label={content.primaryLabel ?? "Primary navigation"} className={styles.drawerPrimaryNav}>
-          {drawerPrimaryItems.map((item) => (
+          {drawerPrimaryItems.slice(0, featurePosition).map((item) => (
+            <DrawerLink item={item} key={item.id} onNavigate={onClose} />
+          ))}
+          {drawerFeatureItems.length ? (
+            <FeatureGroup items={drawerFeatureItems} label={content.featureLabel ?? featuresLabel} onNavigate={onClose} />
+          ) : null}
+          {drawerPrimaryItems.slice(featurePosition).map((item) => (
             <DrawerLink item={item} key={item.id} onNavigate={onClose} />
           ))}
         </nav>
@@ -264,17 +301,6 @@ export function NavigationDrawer({
             mission={content.mission}
             onNavigate={onClose}
           />
-        ) : null}
-
-        {drawerFeatureItems.length ? (
-          <section className={styles.drawerFeatureSection}>
-            <p className={styles.drawerSectionLabel}>{content.featureLabel ?? "Explore resources by"}</p>
-            <nav aria-label="Featured destinations" className={styles.drawerFeatureNav}>
-              {drawerFeatureItems.map((item) => (
-                <DrawerLink item={item} key={item.id} onNavigate={onClose} />
-              ))}
-            </nav>
-          </section>
         ) : null}
       </aside>
     </>,
