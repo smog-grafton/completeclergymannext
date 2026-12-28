@@ -1,6 +1,8 @@
-import { PageIntro } from "@/components/page/PageIntro";
+import type { Metadata } from "next";
 import { AccountCommerceList } from "@/components/page/AccountCommerceList";
 
-export default function LibraryPage() {
-  return <section className="page page--muted"><div className="content-width"><PageIntro eyebrow="Account" title="Your library" description="Pick up where you left off." /><AccountCommerceList kind="library" /></div></section>;
+export const metadata: Metadata = { title: "My library" };
+
+export default function AccountLibraryPage() {
+  return <><h1>My library</h1><AccountCommerceList kind="library" /></>;
 }

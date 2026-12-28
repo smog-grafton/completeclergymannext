@@ -1,0 +1,79 @@
+.shell { display: grid; gap: clamp(1.75rem, 4vw, 4rem); grid-template-columns: 15rem minmax(0, 1fr); }
+.side { align-self: start; position: sticky; top: 7rem; }
+.person { align-items: center; display: flex; gap: 0.8rem; margin-bottom: 1.2rem; }
+.person img, .initial { flex: none; height: 3.2rem; object-fit: cover; width: 3.2rem; }
+.initial { align-items: center; background: var(--brand-burgundy-dark); color: #fff; display: flex; font-family: var(--heading-font); font-size: 1.5rem; justify-content: center; }
+.person div { min-width: 0; }
+.person div > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.person div span { color: var(--muted); font-size: 0.9rem; }
+.nav { border-top: 1px solid var(--border-strong); display: grid; }
+.nav a, .nav button { background: none; border: 0; border-bottom: 1px solid var(--border-strong); color: var(--ink); min-height: 2.9rem; padding: 0.7rem 0.2rem; text-align: left; }
+.nav a:hover, .nav button:hover { color: var(--brand-burgundy); }
+.nav a[aria-current] { box-shadow: inset 4px 0 0 var(--brand-burgundy); font-weight: 700; padding-left: 1rem; }
+
+.main { min-width: 0; }
+.main h1 { font-family: var(--heading-font); font-size: clamp(1.9rem, 4.4vw, 3rem); font-weight: 400; letter-spacing: -0.045em; line-height: 1.1; margin: 0 0 1.5rem; overflow-wrap: anywhere; }
+.gate { margin: 0 auto; max-width: 31rem; }
+
+.records { display: grid; gap: 0.75rem; list-style: none; margin: 0; padding: 0; }
+.records li { align-items: center; background: #fff; border: 1px solid var(--border); display: grid; gap: 1rem 1.5rem; grid-template-columns: minmax(0, 1fr) auto; padding: 1.15rem 1.35rem; }
+.records h2, .records h3 { font-family: var(--heading-font); font-size: 1.25rem; font-weight: 400; letter-spacing: -0.02em; line-height: 1.25; margin: 0; overflow-wrap: anywhere; }
+.records p { color: var(--ink-soft); margin: 0.3rem 0 0; overflow-wrap: anywhere; }
+.records p strong { color: var(--ink); }
+.records .fine { color: var(--muted); font-size: 0.88rem; }
+.amount { font-size: 1.15rem; font-weight: 700; text-align: right; white-space: nowrap; }
+.status { display: inline-block; font-size: 0.92rem; font-weight: 700; }
+.status::before { background: #8a6400; border-radius: 50%; content: ""; display: inline-block; height: 0.55rem; margin-right: 0.45rem; width: 0.55rem; }
+.status[data-tone="good"]::before { background: #2f7d5b; }
+.status[data-tone="bad"]::before { background: var(--brand-burgundy); }
+
+.books { display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); list-style: none; margin: 0; padding: 0; }
+.books li { background: #fff; border: 1px solid var(--border); display: grid; gap: 1.1rem; grid-template-columns: 5.6rem minmax(0, 1fr); padding: 1rem; position: relative; }
+.cover { align-self: start; aspect-ratio: 2 / 3; background: var(--brand-burgundy-dark); display: block; height: auto; object-fit: cover; width: 100%; }
+.books h2, .books h3 { font-family: var(--heading-font); font-size: 1.15rem; font-weight: 400; letter-spacing: -0.02em; line-height: 1.25; margin: 0; overflow-wrap: anywhere; }
+.books p { color: var(--ink-soft); font-size: 0.94rem; margin: 0.35rem 0 0; }
+.books a { color: var(--brand-burgundy); display: inline-block; font-weight: 700; margin-top: 0.7rem; }
+.books a::after { content: ""; inset: 0; position: absolute; }
+.bar { background: #e7e3dc; height: 6px; margin-top: 0.7rem; }
+.bar span { background: var(--brand-burgundy); display: block; height: 100%; }
+
+.totals { background: #fff; border: 1px solid var(--border); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0 0 1.5rem; }
+.totals div { display: flex; flex-direction: column-reverse; padding: 1.1rem 1.35rem; }
+.totals div + div { border-left: 1px solid var(--border); }
+.totals dt { color: var(--ink-soft); }
+.totals dd { font-family: var(--heading-font); font-size: 1.9rem; letter-spacing: -0.03em; line-height: 1.2; margin: 0; }
+
+.empty { background: #fff; border: 1px solid var(--border); padding: clamp(1.5rem, 4vw, 2.5rem); }
+.empty h2 { font-family: var(--heading-font); font-size: 1.5rem; font-weight: 400; letter-spacing: -0.025em; margin: 0; }
+.empty p { color: var(--ink-soft); margin: 0.5rem 0 1.3rem; }
+
+.block { margin-top: 2.5rem; }
+.block:first-of-type { margin-top: 0; }
+.blockHead { align-items: baseline; display: flex; gap: 1rem; justify-content: space-between; margin-bottom: 0.9rem; }
+.blockHead h2 { font-family: var(--heading-font); font-size: 1.5rem; font-weight: 400; letter-spacing: -0.025em; margin: 0; }
+.waiting { background: var(--brand-burgundy-dark); border: 0 !important; color: #fff; }
+.waiting h2, .waiting p { color: #fff !important; }
+.waiting a { background: #fff; color: var(--brand-burgundy-dark); font-weight: 700; padding: 0.75rem 1.2rem; text-align: center; }
+
+.photo { align-items: center; display: flex; flex-wrap: wrap; gap: 1rem 1.3rem; }
+.photo img, .photo .initial { height: 5.5rem; width: 5.5rem; }
+.photo .initial { font-size: 2.4rem; }
+.photo input { height: 1px; opacity: 0; position: absolute; width: 1px; }
+.photo label { cursor: pointer; }
+.photo input:focus-visible + label { outline: 2px solid var(--brand-burgundy); outline-offset: 3px; }
+
+@media (max-width: 860px) {
+  .shell { gap: 1.5rem; grid-template-columns: minmax(0, 1fr); }
+  .side { min-width: 0; position: static; }
+  .nav { border: 0; display: flex; gap: 0.5rem; margin-inline: -16px; overflow-x: auto; padding: 0.2rem 16px 0.6rem; scrollbar-width: none; }
+  .nav::-webkit-scrollbar { display: none; }
+  .nav a, .nav button { background: #fff; border: 1px solid var(--border-strong); flex: none; padding: 0.65rem 1rem; }
+  .nav a[aria-current] { background: var(--brand-burgundy); border-color: var(--brand-burgundy); box-shadow: none; color: #fff; padding-left: 1rem; }
+}
+@media (max-width: 560px) {
+  .records li { grid-template-columns: minmax(0, 1fr); padding: 1.05rem 1.1rem; }
+  .records li > button, .records li > a { width: 100%; }
+  .amount { text-align: left; }
+  .totals div { padding: 0.9rem; }
+  .totals dd { font-size: 1.5rem; }
+}

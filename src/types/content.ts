@@ -1,3 +1,5 @@
+import type { QuizSummary } from "./quiz";
+
 /**
  * Domain models shared by Laravel API resources and frontend components.
  */
@@ -13,7 +15,7 @@ export type PublicationStatus =
 
 export type ModerationStatus = "pending" | "approved" | "rejected" | "hidden";
 
-export type EventRegistrationStatus = "open" | "waitlist" | "closed" | "cancelled";
+export type EventRegistrationStatus = "open" | "full" | "waitlist" | "closed" | "cancelled";
 
 export type ContentLanguageCode = "en" | "lg" | "sw";
 
@@ -375,6 +377,9 @@ export interface Event extends BaseModel<EventRegistrationStatus> {
   capacity?: number;
   price?: Money;
   registrationOpen?: boolean;
+  /** Null or missing when the event has no limit. */
+  placesLeft?: number | null;
+  meetingUrl?: string;
   ticketSalesEnabled?: boolean;
   ticketInstructions?: string;
   registeredCount: number;
@@ -722,6 +727,8 @@ export interface ContentRepository {
   getDonationCampaign(): Promise<DonationCampaign>;
   getCommunityOffering(): Promise<CommunityOffering>;
   getRegistrationPrompt(): Promise<RegistrationPrompt>;
+  /** Every listed quiz: open first, then upcoming, then finished. */
+  getQuizzes(): Promise<QuizSummary[]>;
   getAboutOverview(): Promise<SitePage | undefined>;
   getAboutPage(slug: string): Promise<SitePage | undefined>;
   getRecentResources(limit?: number): Promise<RecentResource[]>;

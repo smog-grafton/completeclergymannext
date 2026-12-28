@@ -1,3 +1,8 @@
+import type { Metadata } from "next";
 import { AccountProfileForm } from "@/components/page/AccountProfileForm";
-import { PageIntro } from "@/components/page/PageIntro";
-export default function AccountProfilePage() { return <section className="page"><div className="content-width"><PageIntro eyebrow="Account" title="Profile and access" description="Update your account information and password securely." /><AccountProfileForm /></div></section>; }
+
+export const metadata: Metadata = { title: "Profile" };
+
+export default function AccountProfilePage() {
+  return <><h1>Profile</h1><AccountProfileForm /></>;
+}

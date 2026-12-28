@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { AuthLink } from "@/components/account/AuthDialog";
 import { useEffect, useState } from "react";
 import type { Book } from "@/types";
 import { useAudioPlayback } from "@/components/media/AudioPlaybackProvider";
@@ -135,12 +136,14 @@ export function AudiobookPlayer({
         <p>{error}</p>
         {error.startsWith("Sign in") ? (
           <p style={{ marginTop: 24 }}>
-            <Link
+            <AuthLink
               className="button"
-              href={`/login?next=${encodeURIComponent(`/books/${book.slug}/audio`)}`}
+              next={`/books/${book.slug}/audio`}
+              onDone={() => retry((i) => i + 1)}
+              reason="Sign in to listen to this audiobook."
             >
               Sign in
-            </Link>
+            </AuthLink>
           </p>
         ) : (
           <button

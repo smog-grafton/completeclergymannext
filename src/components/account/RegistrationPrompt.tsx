@@ -1,10 +1,9 @@
 "use client";
 
-import { useEffect, useId, useRef } from "react";
-import Link from "next/link";
+import { useEffect, useState } from "react";
 import { useAccountAuth } from "@/components/account/AccountAuthProvider";
-import { IconButton } from "@/components/ui/button";
-import { Icon } from "@/components/ui/icons";
+import { useAuthDialog } from "@/components/account/AuthDialog";
+import { Dialog } from "@/components/ui/Dialog";
 import type { RegistrationPrompt as RegistrationPromptContent } from "@/types";
 import styles from "./registration-prompt.module.css";
 
@@ -16,9 +15,10 @@ function wasShownRecently(repeatAfterDays: number) {
   return Date.now() - shownAt < repeatAfterDays * dayInMilliseconds;
 }
 
-/** Never interrupt someone who is typing, using the menu, or watching a video. */
+/** Never interrupt someone who is typing, using a menu or dialog, or watching a video. */
 function visitorIsBusy() {
   return (
+    Boolean(document.querySelector("dialog[open]")) ||
     document.body.classList.contains("cc-navigation-drawer-open") ||
     Boolean(document.activeElement?.matches("input, textarea, select")) ||
     Boolean(document.querySelector('[data-playing-video="true"]'))
@@ -32,10 +32,8 @@ function visitorIsBusy() {
  */
 export function RegistrationPrompt({ prompt }: { prompt: RegistrationPromptContent }) {
   const { state } = useAccountAuth();
-  const dialogRef = useRef<HTMLDialogElement>(null);
-  const headingRef = useRef<HTMLHeadingElement>(null);
-  const headingId = useId();
-  const textId = useId();
+  const [open, setOpen] = useState(false);
+  const openAuth = useAuthDialog();
   const { delaySeconds, repeatAfterDays } = prompt;
 
   useEffect(() => {
@@ -51,42 +49,28 @@ export function RegistrationPrompt({ prompt }: { prompt: RegistrationPromptConte
       // Another tab may have shown it while this one was counting.
       if (wasShownRecently(repeatAfterDays)) return;
       window.localStorage.setItem(shownAtKey, String(Date.now()));
-      // Keeps the page still when opening the dialog hides the scrollbar.
-      document.documentElement.style.setProperty("--scrollbar-width", `${window.innerWidth - document.documentElement.clientWidth}px`);
-      dialogRef.current?.showModal();
-      // Start on the heading so a stray Enter or Space cannot trigger a button.
-      headingRef.current?.focus();
+      setOpen(true);
     }, 1000);
 
     return () => window.clearInterval(timer);
   }, [delaySeconds, repeatAfterDays, state]);
 
-  const close = () => dialogRef.current?.close();
+  const close = () => setOpen(false);
+  const leaveFor = (mode: "register" | "login") => {
+    close();
+    openAuth({ mode });
+  };
 
   return (
-    <dialog
-      aria-describedby={textId}
-      aria-labelledby={headingId}
-      className={styles.dialog}
-      data-registration-prompt
-      // The content fills the dialog, so a click on the element itself is the backdrop.
-      onClick={(event) => { if (event.target === event.currentTarget) close(); }}
-      ref={dialogRef}
-    >
-      <div className={styles.banner}>
-        <h2 className={styles.heading} id={headingId} ref={headingRef} tabIndex={-1}>{prompt.heading}</h2>
-        <IconButton aria-label="Close" className={styles.close} onClick={close} tone="dark">
-          <Icon name="close" size={22} />
-        </IconButton>
-      </div>
-      <div className={styles.content}>
-        <p className={styles.text} id={textId}>{prompt.text}</p>
+    <Dialog closeOnBackdrop onClose={close} open={open} title={prompt.heading}>
+      <div data-registration-prompt>
+        <p className={styles.text}>{prompt.text}</p>
         <div className={styles.actions}>
-          <Link className={styles.register} href="/register">{prompt.buttonLabel}</Link>
-          <button className={styles.dismiss} onClick={close} type="button">Not now</button>
+          <button className="button" onClick={() => leaveFor("register")} type="button">{prompt.buttonLabel}</button>
+          <button className="button--secondary" onClick={close} type="button">Not now</button>
         </div>
-        <p className={styles.signIn}>Already have an account? <Link href="/login">Sign in</Link></p>
+        <p className={styles.signIn}>Already have an account? <button className="inline-link" onClick={() => leaveFor("login")} type="button">Sign in</button></p>
       </div>
-    </dialog>
+    </Dialog>
   );
 }

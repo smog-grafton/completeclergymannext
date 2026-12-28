@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useAccountAuth } from "@/components/account/AccountAuthProvider";
+import { AuthLink } from "@/components/account/AuthDialog";
 import { accountJson } from "@/lib/accountApi";
 import { PaymentCheckout } from "./PaymentCheckout";
 import { formatPrice } from "@/components/books/BookCard";
@@ -102,36 +103,22 @@ export function CheckoutIntentForm({
     );
   }
   if (state === "unauthenticated") {
-    const next = encodeURIComponent(
-      "/checkout?book=" + encodeURIComponent(bookSlug),
-    );
+    const next = "/checkout?book=" + encodeURIComponent(bookSlug);
     return (
-      <section className="surface-panel checkout-order">
-        <p className="eyebrow">Digital book</p>
-        <h2>{bookTitle}</h2>
+      <section className="surface-panel surface-panel--form checkout-order">
+        <h2 style={{ marginTop: 0 }}>{bookTitle}</h2>
         <strong>{formatPrice(price, currency)}</strong>
-        <p>
-          Sign in or create an account to keep this book in your library and
-          read it on your other devices.
-        </p>
+        <p>Sign in or create a free account so the book stays in your library on every device.</p>
         <div className="purchase-links">
-          <Link className="button" href={"/login?next=" + next}>
-            Sign in to continue
-          </Link>
-          <Link className="button--secondary" href={"/register?next=" + next}>
-            Create an account
-          </Link>
+          <AuthLink className="button" mode="register" next={next}>Create an account</AuthLink>
+          <AuthLink className="button--secondary" next={next}>Sign in</AuthLink>
         </div>
       </section>
     );
   }
   return (
-    <PaymentCheckout
-      kind="book"
-      slug={bookSlug}
-      title={bookTitle}
-      amount={price}
-      currency={currency}
-    />
+    <section className="surface-panel surface-panel--form">
+      <PaymentCheckout amount={price} currency={currency} kind="book" slug={bookSlug} title={bookTitle} />
+    </section>
   );
 }

@@ -1,6 +1,8 @@
 "use client";
 
 const tokenKey = "cc_access_token";
+/** Sent when the server no longer accepts the saved sign-in. */
+export const signedOutEvent = "cc:signed-out";
 
 export class AccountApiError extends Error {
   constructor(message: string, public readonly status?: number, public readonly fields?: Record<string, string[]>) {
@@ -44,7 +46,10 @@ export async function accountFetch(path: string, init: RequestInit = {}): Promis
     throw new AccountApiError("We couldn't connect to the server. Please try again.");
   }
 
-  if (response.status === 401) clearAccessToken();
+  if (response.status === 401 && token) {
+    clearAccessToken();
+    window.dispatchEvent(new Event(signedOutEvent));
+  }
   return response;
 }
 

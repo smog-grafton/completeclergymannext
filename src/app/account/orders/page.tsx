@@ -1,3 +1,8 @@
+import type { Metadata } from "next";
 import { AccountCommerceList } from "@/components/page/AccountCommerceList";
-import { PageIntro } from "@/components/page/PageIntro";
-export default function AccountOrdersPage() { return <section className="page page--muted"><div className="content-width"><PageIntro eyebrow="Account" title="Your orders" description="A record of every book, episode, and membership order." /><AccountCommerceList kind="orders" /></div></section>; }
+
+export const metadata: Metadata = { title: "Orders" };
+
+export default function AccountOrdersPage() {
+  return <><h1>Orders</h1><AccountCommerceList kind="orders" /></>;
+}

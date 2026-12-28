@@ -1,0 +1,72 @@
+.dialog {
+  background: var(--surface);
+  border: 0;
+  box-shadow: 0 24px 64px rgba(24, 12, 16, 0.32);
+  color: var(--ink);
+  max-height: calc(100dvh - 2rem);
+  max-width: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0;
+  text-align: left;
+}
+
+.regular { width: min(31rem, calc(100vw - 2rem)); }
+.wide { width: min(58rem, calc(100vw - 2rem)); }
+.stage { height: min(46rem, calc(100dvh - 2rem)); width: min(62rem, calc(100vw - 2rem)); }
+
+.dialog::backdrop { background: rgba(24, 18, 18, 0.66); }
+
+.dialog[open] { animation: enter 260ms cubic-bezier(0.22, 0.8, 0.25, 1); }
+
+@keyframes enter {
+  from { opacity: 0; transform: translateY(1.25rem); }
+}
+
+.banner {
+  align-items: start;
+  background: var(--brand-burgundy-dark);
+  color: #fff;
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: minmax(0, 1fr) auto;
+  padding: 1.1rem 1.1rem 1.6rem 2rem;
+}
+
+.heading {
+  font-family: var(--heading-font);
+  font-size: clamp(1.6rem, 5vw, 2.05rem);
+  font-weight: 400;
+  letter-spacing: -0.035em;
+  line-height: 1.15;
+  margin: 1.1rem 0 0;
+  outline: 0;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.description { color: #f3dfe5; line-height: 1.5; margin: 0.6rem 0 0; max-width: 60ch; }
+
+.close:focus-visible { outline-color: #e6bf59; outline-offset: -2px; }
+
+.content { padding: 1.6rem 2rem 1.9rem; }
+
+/* On phones it rests at the bottom of the screen, within reach of a thumb. */
+@media (max-width: 640px) {
+  .regular,
+  .wide {
+    margin: auto 0 0;
+    max-height: 92dvh;
+    width: 100%;
+  }
+
+  .stage {
+    height: 100dvh;
+    margin: 0;
+    max-height: none;
+    width: 100%;
+  }
+
+  .banner { padding: 0.7rem 0.7rem 1.25rem 1.25rem; }
+  .content { padding: 1.3rem 1.25rem calc(1.5rem + env(safe-area-inset-bottom)); }
+}

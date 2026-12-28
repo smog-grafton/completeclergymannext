@@ -5,7 +5,6 @@ import type { ReactNode } from "react";
 import type { BookWithRelations, RichTextBlock } from "@/types";
 
 import { BookCover } from "./BookCover";
-import { formatPrice } from "./BookCard";
 import styles from "./books.module.css";
 
 export interface StickyBookOverviewProps {
@@ -47,9 +46,9 @@ export function StickyBookOverview({
           slug={book.slug}
           legacyReader={book.reader}
           legacyText={book.chapters.some((c) => Boolean(c.bodyHtml))}
-          purchasable={book.price.amount > 0}
           hasAudio={!!book.hasMedia}
-          price={formatPrice(book.price.amount, book.price.currency)}
+          price={book.price}
+          title={book.title}
           preview={book.previewUrl}
         />
         <div className={styles.bookDescription}>

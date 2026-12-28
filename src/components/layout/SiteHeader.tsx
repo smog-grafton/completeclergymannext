@@ -18,6 +18,7 @@ import type {
 } from "./navigation.types";
 import { SearchPanel } from "./SearchPanel";
 import { useAccountAuth } from "@/components/account/AccountAuthProvider";
+import { AuthLink } from "@/components/account/AuthDialog";
 import styles from "./site-header.module.css";
 
 export interface SiteHeaderProps {
@@ -108,6 +109,7 @@ export function SiteHeader({
   const featureButtonRef = useRef<HTMLButtonElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const searchButtonRef = useRef<HTMLButtonElement>(null);
+  const accountMenuRef = useRef<HTMLDetailsElement>(null);
 
   const resolvedPrimaryNavigation = primaryItems ?? primaryNavigation;
   const resolvedSearch = searchConfig ?? search;
@@ -162,6 +164,26 @@ export function SiteHeader({
   }, [isFeaturesOpen]);
 
   useEffect(() => {
+    // <details> does not close by itself when somebody moves on.
+    const closeAccountMenu = (event: Event) => {
+      const menu = accountMenuRef.current;
+      if (!menu?.open) return;
+      if (event instanceof KeyboardEvent) {
+        if (event.key !== "Escape") return;
+        menu.querySelector("summary")?.focus();
+      } else if (event.target instanceof Node && menu.contains(event.target)) return;
+      menu.open = false;
+    };
+    document.addEventListener("pointerdown", closeAccountMenu);
+    document.addEventListener("keydown", closeAccountMenu);
+    return () => {
+      document.removeEventListener("pointerdown", closeAccountMenu);
+      document.removeEventListener("keydown", closeAccountMenu);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (accountMenuRef.current) accountMenuRef.current.open = false;
     // A route update is a natural close point for all temporary navigation UI.
     setIsFeaturesOpen(false);
     setIsSearchOpen(false);
@@ -266,7 +288,7 @@ export function SiteHeader({
 
           <div className={styles.headerActions}>
             {accountState === "authenticated" && user ? (
-              <details className={styles.accountMenu}>
+              <details className={styles.accountMenu} ref={accountMenuRef}>
                 <summary aria-label="Open your account menu" className={styles.accountLink}>
                   <Icon name="user" size={20} />
                   <span>{user.name.split(" ")[0]}</span>
@@ -275,16 +297,17 @@ export function SiteHeader({
                   <p className={styles.accountMenuIdentity}>{user.name}</p>
                   <Link href="/account">My account</Link>
                   <Link href="/account/library">My library</Link>
-                  <Link href="/account/orders">Orders</Link>
-                  <Link href="/account/subscriptions">Subscriptions</Link>
+                  <Link href="/account/quizzes">My quiz activity</Link>
+                  <Link href="/account/subscriptions">Membership</Link>
                   <Link href="/account/payments">Payments</Link>
+                  <Link href="/account/profile">Profile and password</Link>
                   <button onClick={() => void signOutAndReturnHome()} type="button">Sign out</button>
                 </div>
               </details>
             ) : accountState === "unauthenticated" ? (
               <>
-                <Link aria-label="Sign in" className={styles.accountLink} href="/login"><Icon name="user" size={20} /><span>Sign in</span></Link>
-                <Link className={styles.joinLink} href="/register">Join</Link>
+                <AuthLink aria-label="Sign in" className={styles.accountLink}><Icon name="user" size={20} /><span>Sign in</span></AuthLink>
+                <AuthLink className={styles.joinLink} mode="register">Join</AuthLink>
               </>
             ) : (
               <Link aria-label="Your account" className={styles.accountLink} href="/account"><Icon name="user" size={20} /><span>Account</span></Link>

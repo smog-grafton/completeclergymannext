@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { AuthLink } from "@/components/account/AuthDialog";
 import dynamic from "next/dynamic";
 import {
   useCallback,
@@ -167,9 +168,16 @@ export function Reader(props: Props) {
           <>
             <p role="alert">{error}</p>
             {locked && (
-              <Link href={"/login?next=" + encodeURIComponent(path + "/read")}>
+              <AuthLink
+                next={path + "/read"}
+                onDone={() => {
+                  fail("");
+                  retry((i) => i + 1);
+                }}
+                reason="Sign in to open this book."
+              >
                 Sign in
-              </Link>
+              </AuthLink>
             )}
             <button
               onClick={() => {
@@ -804,9 +812,13 @@ function Session({
         )}
         {panel === "Bookmarks" &&
           (!data.canSave ? (
-            <Link href={"/login?next=" + encodeURIComponent(path + "/read")}>
+            <AuthLink
+              next={path + "/read"}
+              onDone={() => window.location.reload()}
+              reason="Sign in to save bookmarks and your place."
+            >
               Sign in to save bookmarks
-            </Link>
+            </AuthLink>
           ) : (
             <>
               <button

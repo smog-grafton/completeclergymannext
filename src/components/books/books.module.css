@@ -277,14 +277,12 @@
   align-items: center;
   border: 1px solid var(--brand-burgundy, #a00035);
   display: inline-flex;
-  font-size: 0.75rem;
+  font-size: 0.96rem;
   font-weight: 700;
   justify-content: center;
-  letter-spacing: 0.09em;
   min-height: 2.9rem;
-  padding: 0.6rem 1rem;
+  padding: 0.6rem 1.1rem;
   text-decoration: none;
-  text-transform: uppercase;
 }
 
 .bookPrimaryAction {
@@ -749,8 +747,8 @@
 .editionPicker{flex-basis:100%;display:flex;gap:3px;flex-wrap:wrap}
 .editionPicker button{font:600 14px var(--font-sans);color:#584946;background:#f7f4ef;border:1px solid transparent;padding:10px 17px;transition:.18s}
 .editionPicker button[aria-pressed=true]{border-color:#930334;color:#87022e;background:#fff}
-.readChoices a{gap:12px;min-height:44px;display:inline-flex;align-items:center}
-@media(max-width:480px){.editionPicker button{flex:1;padding:10px}.readChoices a{flex:1 0 auto;justify-content:center}}
+.readChoices > a, .readChoices > button{gap:12px;min-height:46px;display:inline-flex;align-items:center}
+@media(max-width:480px){.editionPicker button{flex:1;padding:10px}.readChoices > a, .readChoices > button{flex:1 0 auto;justify-content:center}}
 
 .bookCover { container-type: inline-size; }
 .bookCover img { object-fit: contain; }
@@ -767,7 +765,7 @@
   .bookDetailSubtitle { font-size: 1rem; margin-top: .6rem; }
   .bookAuthors { margin: .75rem 0; }
   .readChoices { margin: 1.2rem 0; gap: .65rem; }
-  .readChoices a { min-width: 0; flex: 1 1 auto; padding-inline: .8rem; }
+  .readChoices > a, .readChoices > button { min-width: 0; flex: 1 1 auto; padding-inline: .8rem; }
   .readChoices .formats { margin: 0; }
   .editionPicker button { min-height: 44px; padding: 8px 10px; }
   .bookCoverSmall .coverTitle { font-size: 11cqi; }

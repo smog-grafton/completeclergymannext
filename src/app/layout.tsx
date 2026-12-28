@@ -3,7 +3,10 @@ import type { Metadata, Viewport } from "next";
 import { DM_Sans, Libre_Baskerville } from "next/font/google";
 import { Footer, SiteHeader } from "@/components/layout";
 import { MediaPlaybackProvider } from "@/components/media";
+import { headers } from "next/headers";
 import { AccountAuthProvider } from "@/components/account/AccountAuthProvider";
+import { AuthDialogProvider } from "@/components/account/AuthDialog";
+import { VisitTracker } from "@/components/layout/VisitTracker";
 import { contentRepository } from "@/lib/data";
 import { siteMetadata, technicalSiteFallback } from "@/lib/siteMetadata";
 import "./globals.css";
@@ -105,6 +108,8 @@ export default async function RootLayout({
     10,
     [] as Awaited<ReturnType<typeof contentRepository.getFooterPages>>,
   );
+  // Set by the host for each request. Only the two-letter country is used.
+  const country = (await headers()).get("x-vercel-ip-country") ?? undefined;
   const brand = {
     name: site.organizationName,
     shortName: site.shortName,
@@ -147,7 +152,9 @@ export default async function RootLayout({
     <html lang="en" className={`${sans.variable} ${editorial.variable}`}>
       <body>
         <AccountAuthProvider>
+          <VisitTracker country={country} />
           <MediaPlaybackProvider>
+          <AuthDialogProvider>
             <a className="skip-link" href="#main-content">
               Skip to content
             </a>
@@ -221,6 +228,7 @@ export default async function RootLayout({
             >
               {children}
             </ReaderLayout>
+          </AuthDialogProvider>
           </MediaPlaybackProvider>
         </AccountAuthProvider>
       </body>

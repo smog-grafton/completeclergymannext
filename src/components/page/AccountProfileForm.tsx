@@ -1,245 +1,84 @@
 "use client";
 
-import Image from "@/components/media/EditorialImage";
-import { FormEvent, useEffect, useState } from "react";
-import { usePathname, useRouter } from "next/navigation";
-import { accountJson } from "@/lib/accountApi";
+import { useState, type FormEvent } from "react";
+import styles from "@/components/account/account.module.css";
 import { useAccountAuth } from "@/components/account/AccountAuthProvider";
+import Image from "@/components/media/EditorialImage";
+import { clearErrorOnInput, Field, fieldErrors } from "@/components/ui/Field";
+import { AccountApiError, accountJson } from "@/lib/accountApi";
+
+const largestPhoto = 4 * 1024 * 1024;
 
 export function AccountProfileForm() {
-  const { state: authState, user, refresh } = useAccountAuth();
-  const pathname = usePathname();
-  const router = useRouter();
+  const { user, refresh } = useAccountAuth();
   const [pending, setPending] = useState(false);
   const [notice, setNotice] = useState("");
-  const [error, setError] = useState("");
+  const [problem, setProblem] = useState("");
+  const [errors, setErrors] = useState<Record<string, string>>({});
 
-  useEffect(() => {
-    if (authState === "unauthenticated")
-      router.replace(
-        `/login?next=${encodeURIComponent(pathname || "/account/profile")}`,
-      );
-  }, [authState, pathname, router]);
-
-  async function avatar(file?: File) {
+  async function run(task: () => Promise<unknown>, done: string) {
     setPending(true);
     setNotice("");
-    setError("");
-    const data = new FormData();
-    if (file) data.append("avatar", file);
+    setProblem("");
+    setErrors({});
     try {
-      await accountJson("/account/avatar", {
-        method: file ? "POST" : "DELETE",
-        body: file ? data : undefined,
-      });
+      await task();
       await refresh();
-      setNotice(file ? "Profile photo updated." : "Profile photo removed.");
+      setNotice(done);
+      return true;
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Please try again.");
+      const fields = reason instanceof AccountApiError ? fieldErrors(reason.fields) : {};
+      setErrors(fields);
+      if (!["name", "email", "phone", "country", "password"].some((name) => fields[name])) setProblem(reason instanceof Error ? reason.message : "We could not save that. Please try again.");
+      return false;
     } finally {
       setPending(false);
     }
+  }
+
+  function photo(file?: File) {
+    if (file && file.size > largestPhoto) return setProblem("That photo is larger than 4 MB. Choose a smaller one.");
+    const body = new FormData();
+    if (file) body.append("avatar", file);
+    void run(() => accountJson("/account/avatar", { method: file ? "POST" : "DELETE", body: file ? body : undefined }), file ? "Your photo is saved." : "Your photo is removed.");
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
     const data = new FormData(form);
-    const password = String(data.get("password") || "");
-    const payload: Record<string, unknown> = {
-      name: data.get("name"),
-      email: data.get("email") || null,
-      phone: data.get("phone") || null,
-      country: data.get("country") || null,
-      marketing_consent: data.get("marketing_consent") === "on",
-    };
-    if (password) {
-      payload.password = password;
-      payload.password_confirmation = data.get("password_confirmation");
-    }
-    setPending(true);
-    setError("");
-    setNotice("");
-    try {
-      await accountJson("/account", {
-        method: "PATCH",
-        body: JSON.stringify(payload),
-      });
-      await refresh();
-      setNotice("Your profile has been updated.");
-      const passwordInput = form.elements.namedItem(
-        "password",
-      ) as HTMLInputElement | null;
-      const confirmationInput = form.elements.namedItem(
-        "password_confirmation",
-      ) as HTMLInputElement | null;
-      if (passwordInput) passwordInput.value = "";
-      if (confirmationInput) confirmationInput.value = "";
-    } catch (reason) {
-      setError(
-        reason instanceof Error
-          ? reason.message
-          : "We could not update your profile.",
-      );
-    } finally {
-      setPending(false);
-    }
+    const text = (name: string) => String(data.get(name) ?? "").trim() || null;
+    const password = String(data.get("password") ?? "");
+    if (password && password.length < 12) return setErrors({ password: "Use at least 12 characters." });
+    const saved = await run(() => accountJson("/account", {
+      method: "PATCH",
+      body: JSON.stringify({ name: text("name"), email: text("email"), phone: text("phone"), country: text("country"), marketing_consent: data.get("marketing_consent") === "on", ...(password ? { password, password_confirmation: password } : {}) }),
+    }), "Your profile is saved.");
+    const input = form.elements.namedItem("password");
+    if (saved && input instanceof HTMLInputElement) input.value = "";
   }
 
-  if (authState !== "authenticated" || !user)
-    return (
-      <div className="surface-panel" aria-busy="true">
-        Checking your account…
-      </div>
-    );
+  if (!user) return null;
   return (
-    <form className="surface-panel form-grid" onSubmit={submit}>
-      <div className="form-field form-field--full">
-        {user.avatarUrl && (
-          <Image
-            src={user.avatarUrl}
-            alt="Your profile photo"
-            width={96}
-            height={96}
-            unoptimized
-            style={{ objectFit: "cover" }}
-          />
-        )}
-        <label className="field-label" htmlFor="profile-photo">
-          Profile photo
-        </label>
-        <input
-          id="profile-photo"
-          type="file"
-          disabled={pending}
-          accept="image/png,image/jpeg,image/webp"
-          onChange={(e) => {
-            const file = e.target.files?.[0];
-            if (file) void avatar(file);
-          }}
-        />
-        <p className="field-help">
-          JPG, PNG or WebP · Up to 4 MB. Your photo is private.
-        </p>
-        {user.avatarUrl && (
-          <button
-            type="button"
-            className="text-link"
-            disabled={pending}
-            onClick={() => void avatar()}
-          >
-            Remove photo
-          </button>
-        )}
+    <form className="surface-panel surface-panel--form form-grid" noValidate onInput={clearErrorOnInput(setErrors)} onSubmit={submit}>
+      <div className={`form-field form-field--full ${styles.photo}`}>
+        {user.avatarUrl ? <Image alt="Your photo" height={88} src={user.avatarUrl} unoptimized width={88} /> : <span aria-hidden="true" className={styles.initial}>{user.name.trim().charAt(0).toUpperCase()}</span>}
+        <div>
+          <input accept="image/png,image/jpeg,image/webp" disabled={pending} id="profile-photo" onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; if (file) photo(file); }} type="file" />
+          <label className="button--secondary" htmlFor="profile-photo">{user.avatarUrl ? "Change photo" : "Add a photo"}</label>
+          {user.avatarUrl ? <> <button className="inline-link" disabled={pending} onClick={() => photo()} style={{ marginLeft: "0.8rem" }} type="button">Remove</button></> : null}
+          <p className="field-help">JPG, PNG or WebP, up to 4 MB. Only you can see it.</p>
+        </div>
       </div>
-      <div className="form-field">
-        <label className="field-label" htmlFor="profile-name">
-          Full name
-        </label>
-        <input
-          className="field"
-          defaultValue={user.name}
-          id="profile-name"
-          name="name"
-          required
-        />
-      </div>
-      <div className="form-field">
-        <label className="field-label" htmlFor="profile-email">
-          Email address
-        </label>
-        <input
-          autoComplete="email"
-          className="field"
-          defaultValue={user.email ?? ""}
-          id="profile-email"
-          name="email"
-          type="email"
-        />
-      </div>
-      <div className="form-field">
-        <label className="field-label" htmlFor="profile-phone">
-          Phone number
-        </label>
-        <input
-          autoComplete="tel"
-          className="field"
-          defaultValue={user.phone ?? ""}
-          id="profile-phone"
-          name="phone"
-          type="tel"
-        />
-        <p className="field-help">
-          Use 07XXXXXXXX, 2567XXXXXXXX, or international + format.
-        </p>
-      </div>
-      <div className="form-field">
-        <label className="field-label" htmlFor="profile-country">
-          Country
-        </label>
-        <input
-          autoComplete="country-name"
-          className="field"
-          defaultValue={user.country ?? ""}
-          id="profile-country"
-          name="country"
-        />
-      </div>
-      <div className="form-field">
-        <label className="field-label" htmlFor="profile-password">
-          New password
-        </label>
-        <input
-          autoComplete="new-password"
-          className="field"
-          id="profile-password"
-          minLength={12}
-          name="password"
-          type="password"
-        />
-        <p className="field-help">Leave blank to keep your current password.</p>
-      </div>
-      <div className="form-field">
-        <label className="field-label" htmlFor="profile-password-confirmation">
-          Confirm new password
-        </label>
-        <input
-          autoComplete="new-password"
-          className="field"
-          id="profile-password-confirmation"
-          minLength={12}
-          name="password_confirmation"
-          type="password"
-        />
-      </div>
-      <label
-        className="form-field form-field--full"
-        style={{ display: "flex", gap: 10, alignItems: "flex-start" }}
-      >
-        <input
-          defaultChecked={Boolean(user.marketingConsent)}
-          name="marketing_consent"
-          type="checkbox"
-        />
-        <span>
-          Keep me informed about ministry resources and community updates.
-        </span>
-      </label>
-      {error ? (
-        <p className="field-error form-field--full" role="alert">
-          {error}
-        </p>
-      ) : null}
-      {notice ? (
-        <p className="notice notice--success form-field--full" role="status">
-          {notice}
-        </p>
-      ) : null}
-      <div className="form-field form-field--full">
-        <button className="button" disabled={pending} type="submit">
-          {pending ? "Saving…" : "Save profile"}
-        </button>
-      </div>
+      <Field autoComplete="name" defaultValue={user.name} error={errors.name} full={false} label="Full name" name="name" />
+      <Field autoComplete="country-name" defaultValue={user.country ?? ""} error={errors.country} full={false} label="Country" name="country" />
+      <Field autoComplete="email" defaultValue={user.email ?? ""} error={errors.email} full={false} help={user.email ? undefined : "Add one so you can reset a forgotten password."} label="Email address" name="email" type="email" />
+      <Field autoComplete="tel" defaultValue={user.phone ?? ""} error={errors.phone} full={false} help="We use this number for payments and quiz prizes." inputMode="tel" label="Phone number" name="phone" type="tel" />
+      <Field autoComplete="new-password" error={errors.password} help="Leave this empty to keep your current password. A new one needs at least 12 characters." label="New password" name="password" type="password" />
+      <label className="check-field form-field--full"><input defaultChecked={Boolean(user.marketingConsent)} name="marketing_consent" type="checkbox" /><span>Send me occasional ministry updates by email or SMS.</span></label>
+      {problem ? <p className="field-error form-field--full" role="alert">{problem}</p> : null}
+      {notice ? <p className="notice notice--success form-field--full" role="status" style={{ margin: 0 }}>{notice}</p> : null}
+      <div className="form-field form-field--full"><button className="button" disabled={pending} type="submit">{pending ? "Saving…" : "Save profile"}</button></div>
     </form>
   );
 }

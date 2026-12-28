@@ -9,6 +9,20 @@ export function dateLabel(value?: string) {
   return new Intl.DateTimeFormat("en", { day: "numeric", month: "long", year: "numeric",timeZone:"Africa/Kampala" }).format(new Date(value));
 }
 
+/** Event times are typed in local time by the events team, so show them as typed. */
+export function eventWhen(startsAt: string, endsAt?: string) {
+  const start = new Date(startsAt);
+  const end = endsAt ? new Date(endsAt) : undefined;
+  const date = (value: Date) => new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(value);
+  const time = (value: Date) => new Intl.DateTimeFormat("en-GB", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "UTC" }).format(value).replace(":00", "");
+  const timed = start.getUTCHours() + start.getUTCMinutes() > 0;
+  const sameDay = !end || date(start) === date(end);
+  return {
+    date: sameDay ? date(start) : `${date(start)} to ${date(end)}`,
+    time: !timed ? "" : sameDay && end && end > start ? `${time(start)} to ${time(end)}` : `From ${time(start)}`,
+  };
+}
+
 export function languageLabel(value?: string) {
   if (value === "lg") return "Luganda";
   if (value === "sw") return "Swahili";

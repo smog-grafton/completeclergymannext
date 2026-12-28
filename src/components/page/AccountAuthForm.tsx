@@ -1,44 +1,113 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import Link from "next/link";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { accountJson, saveAccessToken } from "@/lib/accountApi";
+import { AccountApiError, accountJson, saveAccessToken } from "@/lib/accountApi";
 import { useAccountAuth } from "@/components/account/AccountAuthProvider";
+import { clearErrorOnInput, Field, fieldErrors } from "@/components/ui/Field";
 
-type Mode = "login" | "register";
+export type AuthMode = "login" | "register" | "forgot";
 
-export function AccountAuthForm({ mode }: { mode: Mode }) {
-  const [error, setError] = useState("");
+export const authHeadings: Record<AuthMode, { title: string; text: string }> = {
+  login: { title: "Sign in", text: "Open your library, quizzes, events and membership." },
+  register: { title: "Create your account", text: "It is free. Use an email address, a phone number, or both." },
+  forgot: { title: "Forgot your password?", text: "Enter your email address and we will send you a link to choose a new one." },
+};
+
+const paths: Record<AuthMode, string> = { login: "/login", register: "/register", forgot: "/forgot-password" };
+
+/** Only paths on this site, so a crafted link cannot send somebody elsewhere. */
+function safeDestination(next: string | null): string {
+  return next?.startsWith("/") && !next.startsWith("//") && !next.includes("\\") ? next : "/account";
+}
+
+export function AccountAuthForm({ mode, onDone, onModeChange }: { mode: AuthMode; onDone?: () => void; onModeChange?: (mode: AuthMode) => void }) {
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [problem, setProblem] = useState("");
   const [pending, setPending] = useState(false);
+  const [sent, setSent] = useState("");
   const searchParams = useSearchParams();
   const router = useRouter();
-  const { refresh } = useAccountAuth();
+  const { state, refresh } = useAccountAuth();
+  const next = searchParams.get("next");
+  const onPage = !onDone;
+
+  // Somebody already signed in has no use for these pages.
+  useEffect(() => {
+    if (onPage && state === "authenticated") router.replace(safeDestination(next));
+  }, [next, onPage, router, state]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
-    const payload: Record<string, unknown> = Object.fromEntries(data.entries());
-    if (mode === "register") payload.marketing_consent = data.get("marketing_consent") ? true : false;
-    setPending(true); setError("");
+    const text = (name: string) => String(data.get(name) ?? "").trim();
+    const password = String(data.get("password") ?? "");
+    const missing: Record<string, string> = {};
+    if (mode === "login" && !text("login")) missing.login = "Enter your email address or phone number.";
+    if (mode === "register" && !text("name")) missing.name = "Enter your name.";
+    if (mode === "register" && !text("email") && !text("phone")) missing.phone = "Enter a phone number or an email address.";
+    if (mode === "forgot" && !text("email")) missing.email = "Enter your email address.";
+    if (mode === "register" && password.length < 12) missing.password = "Use at least 12 characters.";
+    if (mode === "login" && !password) missing.password = "Enter your password.";
+    setErrors(missing);
+    setProblem("");
+    if (Object.keys(missing).length) {
+      event.currentTarget.querySelector<HTMLInputElement>(`[name="${Object.keys(missing)[0]}"]`)?.focus();
+      return;
+    }
+
+    setPending(true);
     try {
-      const body = await accountJson<{ data: { token: string } }>(`/auth/${mode === "login" ? "login" : "register"}`, { method: "POST", body: JSON.stringify(payload) });
-      if (!body.data?.token) throw new Error("We could not sign you in.");
+      if (mode === "forgot") {
+        setSent((await accountJson<{ message: string }>("/auth/forgot-password", { method: "POST", body: JSON.stringify({ email: text("email") }) })).message);
+        return;
+      }
+      const payload = mode === "login"
+        ? { login: text("login"), password }
+        : { name: text("name"), email: text("email") || null, phone: text("phone") || null, password, password_confirmation: password, marketing_consent: data.get("marketing_consent") === "on" };
+      const body = await accountJson<{ data: { token: string } }>(`/auth/${mode}`, { method: "POST", body: JSON.stringify(payload) });
       saveAccessToken(body.data.token);
       await refresh();
-      const requestedNext = searchParams.get("next");
-      const destination = requestedNext?.startsWith("/") && !requestedNext.startsWith("//") && !requestedNext.includes("\\") ? requestedNext : "/account";
-      router.replace(destination);
-    } catch (reason) { setError(reason instanceof Error ? reason.message : "We could not sign you in."); }
-    finally { setPending(false); }
+      // On the pages, the effect above moves on once the account has loaded.
+      onDone?.();
+    } catch (reason) {
+      const fields = reason instanceof AccountApiError ? fieldErrors(reason.fields) : {};
+      setErrors(fields);
+      if (!Object.keys(fields).length) setProblem(reason instanceof AccountApiError && reason.status === 429 ? "Too many tries. Wait a minute, then try again." : reason instanceof Error ? reason.message : "Something went wrong. Please try again.");
+    } finally {
+      setPending(false);
+    }
   }
 
-  return <form className="form-grid" noValidate onSubmit={submit}>
-    {mode === "register" ? <><div className="form-field"><label className="field-label" htmlFor="account-name">Full name *</label><input className="field" id="account-name" name="name" required autoComplete="name" /></div><div className="form-field"><label className="field-label" htmlFor="account-phone">Phone number</label><input autoComplete="tel" className="field" id="account-phone" name="phone" type="tel" /><p className="field-help">Provide an email address or a phone number. You may provide both.</p></div><div className="form-field"><label className="field-label" htmlFor="account-country">Country</label><input autoComplete="country-name" className="field" id="account-country" name="country" /></div></> : null}
-    <div className="form-field"><label className="field-label" htmlFor="account-email">{mode === "login" ? "Email address or phone number" : "Email address"}{mode === "login" ? " *" : ""}</label><input autoComplete={mode === "login" ? "username" : "email"} className="field" id="account-email" name={mode === "login" ? "login" : "email"} required={mode === "login"} type={mode === "login" ? "text" : "email"} /></div>
-    <div className="form-field"><label className="field-label" htmlFor="account-password">{mode === "register" ? "Choose a password" : "Password"} *</label><input autoComplete={mode === "register" ? "new-password" : "current-password"} className="field" id="account-password" minLength={mode === "register" ? 12 : undefined} name="password" required type="password" />{mode === "register" ? <p className="field-help">Use at least 12 characters.</p> : null}</div>
-    {mode === "register" ? <div className="form-field"><label className="field-label" htmlFor="account-password-confirmation">Confirm password *</label><input autoComplete="new-password" className="field" id="account-password-confirmation" minLength={12} name="password_confirmation" required type="password" /></div> : null}
-    {mode === "register" ? <label className="form-field form-field--full" style={{ display: "flex", gap: 10, alignItems: "flex-start" }}><input name="marketing_consent" type="checkbox" /><span><strong>Keep me informed</strong><span className="field-help" style={{ display: "block" }}>I am happy to receive occasional ministry and resource updates by email or SMS.</span></span></label> : null}
-    {error ? <p className="field-error form-field--full" role="alert">{error}</p> : null}
-    <div className="form-field form-field--full"><button className="button" disabled={pending} type="submit">{pending ? "Please wait…" : mode === "login" ? "Sign in" : "Create account"}</button></div>
-  </form>;
+  const switchTo = (target: AuthMode, label: ReactNode) => onModeChange
+    ? <button className="inline-link" onClick={() => onModeChange(target)} type="button">{label}</button>
+    : <Link className="inline-link" href={paths[target] + (next ? `?next=${encodeURIComponent(next)}` : "")}>{label}</Link>;
+
+  if (sent)
+    return (
+      <div role="status">
+        <p style={{ marginTop: 0 }}>{sent}</p>
+        <p>The link works for one hour. If nothing arrives, look in your spam folder. If your account only has a phone number, contact us and we will help you.</p>
+        <p style={{ marginBottom: 0 }}>{switchTo("login", "Back to sign in")}</p>
+      </div>
+    );
+
+  return (
+    <form className="auth-form" noValidate onInput={clearErrorOnInput(setErrors)} onSubmit={submit}>
+      {mode === "register" ? <Field autoComplete="name" error={errors.name} label="Full name" name="name" /> : null}
+      {mode === "register" ? <Field autoComplete="tel" error={errors.phone} inputMode="tel" label="Phone number" name="phone" placeholder="0772 123456" type="tel" /> : null}
+      {mode === "login" ? <Field autoCapitalize="none" autoComplete="username" error={errors.login} label="Email address or phone number" name="login" /> : (
+        <Field autoComplete="email" error={errors.email} help={mode === "register" ? "Optional if you gave a phone number. We need it to reset a forgotten password." : undefined} label="Email address" name="email" type="email" />
+      )}
+      {mode !== "forgot" ? <Field autoComplete={mode === "register" ? "new-password" : "current-password"} error={errors.password} help={mode === "register" ? "At least 12 characters. Three or four words together work well." : undefined} label={mode === "register" ? "Choose a password" : "Password"} name="password" type="password" /> : null}
+      {mode === "login" ? <p className="auth-form__forgot">{switchTo("forgot", "Forgot your password?")}</p> : null}
+      {mode === "register" ? <label className="check-field"><input name="marketing_consent" type="checkbox" /><span>Send me occasional ministry updates by email or SMS.</span></label> : null}
+      {problem ? <p className="field-error" role="alert">{problem}</p> : null}
+      <button aria-busy={pending} className="button" disabled={pending} type="submit">{pending ? "Please wait…" : mode === "login" ? "Sign in" : mode === "register" ? "Create account" : "Send the link"}</button>
+      <p className="auth-form__switch">
+        {mode === "login" ? <>New here? {switchTo("register", "Create a free account")}</> : mode === "register" ? <>Already have an account? {switchTo("login", "Sign in")}</> : switchTo("login", "Back to sign in")}
+      </p>
+    </form>
+  );
 }

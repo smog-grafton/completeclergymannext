@@ -1,66 +1,98 @@
 "use client";
 
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { usePathname, useRouter } from "next/navigation";
-import { AccountApiError, accountJson } from "@/lib/accountApi";
+import styles from "@/components/account/account.module.css";
 import { useAccountAuth } from "@/components/account/AccountAuthProvider";
+import { day, statusOf } from "@/components/account/records";
+import { BookShelf, type LibraryBook } from "@/components/page/AccountCommerceList";
+import { MembershipDialog } from "@/components/page/SubscriptionPlans";
+import { percent } from "@/components/quiz/format";
+import { accountJson } from "@/lib/accountApi";
+import { eventWhen } from "@/lib/route-utils";
+import type { QuizActivityItem } from "@/types/quiz";
 
-type Membership = { id: number; status: string; startsAt?: string; endsAt?: string; autoRenews: boolean; plan?: { name: string; slug: string } | null };
-type LibraryBook = { id: number; title: string; slug: string; authors: string[]; accessType: string; formats?: Array<{ kind: string; isAvailable: boolean }> };
-type Registration = { id: number; confirmationCode: string; status: string; paymentStatus: string; attendeeCount: number; event?: { title: string; slug: string; startsAt?: string } };
-type AccountPanel = "library" | "membership" | "registrations";
-
-const panelUnavailableMessage = "This part of your account is temporarily unavailable. Please try again shortly.";
+type Membership = { id: number; status: string; endsAt?: string | null; plan?: { name: string } | null };
+type Registration = { id: number; confirmationCode: string; status: string; paymentStatus: string; attendeeCount: number; event?: { title: string; slug: string; startsAt?: string } | null };
+type Overview = { library: LibraryBook[] | null; registrations: Registration[] | null; memberships: Membership[] | null; quizzes: QuizActivityItem[] | null };
 
 export function AccountDashboard() {
-  const [library, setLibrary] = useState<LibraryBook[]>([]);
-  const [registrations, setRegistrations] = useState<Registration[]>([]);
-  const [memberships, setMemberships] = useState<Membership[]>([]);
-  const [unavailablePanels, setUnavailablePanels] = useState<Set<AccountPanel>>(new Set());
-  const { state: authState, user: account, refresh, signOut } = useAccountAuth();
-  const pathname = usePathname();
-  const router = useRouter();
+  const { user } = useAccountAuth();
+  const [data, setData] = useState<Overview>();
+  const [joining, setJoining] = useState(false);
 
-  useEffect(() => {
-    if (authState === "unauthenticated") router.replace(`/login?next=${encodeURIComponent(pathname || "/account")}`);
-  }, [authState, pathname, router]);
+  const load = useCallback(async () => {
+    // Each part stands alone, so one failure never empties the whole page.
+    const get = <T,>(path: string) => accountJson<{ data: T }>(`/account${path}`, { cache: "no-store" }).then((body) => body.data).catch(() => null);
+    const [library, registrations, memberships, quizzes] = await Promise.all([get<LibraryBook[]>("/library"), get<Registration[]>("/registrations"), get<Membership[]>("/subscriptions"), get<QuizActivityItem[]>("/quizzes")]);
+    setData({ library, registrations, memberships, quizzes });
+  }, []);
+  useEffect(() => { void load(); }, [load]);
 
-  useEffect(() => {
-    if (authState !== "authenticated") return;
-    let cancelled = false;
-    const request = <T,>(path: string) => accountJson<{ data: T }>(`/account${path}`);
+  const missing = <p className="notice">We could not load this part. <button className="inline-link" onClick={() => void load()} type="button">Try again</button></p>;
+  if (!data) return <><h1>Hello, {user?.name.split(" ")[0]}</h1><p role="status">Loading your account…</p></>;
 
-    void Promise.allSettled([
-      request<{ subscriptions?: Membership[] }>("/"),
-      request<LibraryBook[]>("/library"),
-      request<Registration[]>("/registrations"),
-    ]).then(([profile, books, events]) => {
-      if (cancelled) return;
+  const membership = data.memberships?.find((item) => item.status === "active" && (!item.endsAt || new Date(item.endsAt) > new Date()));
+  const upcoming = data.registrations?.filter((item) => item.event && item.status !== "cancelled" && (!item.event.startsAt || new Date(item.event.startsAt).getTime() > Date.now() - 86_400_000)) ?? [];
+  const gift = data.quizzes?.find((item) => item.award?.status === "choosing");
+  const played = data.quizzes?.filter((item) => item.completedAt).slice(0, 2) ?? [];
 
-      const failures = [profile, books, events]
-        .filter((result): result is PromiseRejectedResult => result.status === "rejected")
-        .map((result) => result.reason);
+  return (
+    <>
+      <h1>Hello, {user?.name.split(" ")[0]}</h1>
+      {gift ? (
+        <ul className={styles.records} style={{ marginBottom: "2.5rem" }}>
+          <li className={styles.waiting}><div><h2>You have a gift to open</h2><p>You won it in {gift.quiz?.title ?? "a Bible quiz"}.</p></div><Link href="/account/quizzes">Choose your gift</Link></li>
+        </ul>
+      ) : null}
 
-      if (failures.some((reason) => reason instanceof AccountApiError && reason.status === 401)) {
-        void refresh();
-        return;
-      }
+      <section className={styles.block}>
+        <div className={styles.blockHead}><h2>Your books</h2>{data.library?.length ? <Link className="text-link" href="/account/library">See all {data.library.length}</Link> : null}</div>
+        {data.library === null ? missing : data.library.length ? <BookShelf books={data.library.slice(0, 2)} heading="h3" /> : <div className={styles.empty}><p style={{ marginTop: 0 }}>Books you buy, and books in your membership, are kept here.</p><Link className="button--secondary" href="/books">Browse books</Link></div>}
+      </section>
 
-      const unavailable = new Set<AccountPanel>();
-      if (profile.status === "fulfilled") setMemberships(profile.value.data.subscriptions ?? []);
-      else unavailable.add("membership");
-      if (books.status === "fulfilled") setLibrary(books.value.data);
-      else unavailable.add("library");
-      if (events.status === "fulfilled") setRegistrations(events.value.data);
-      else unavailable.add("registrations");
-      setUnavailablePanels(unavailable);
-    });
+      <section className={styles.block}>
+        <div className={styles.blockHead}><h2>Bible quizzes</h2>{data.quizzes?.length ? <Link className="text-link" href="/account/quizzes">See all</Link> : null}</div>
+        {data.quizzes === null ? missing : played.length ? (
+          <ul className={styles.records}>{played.map((item) => <li key={item.id}><div><h3>{item.quiz?.title}</h3><p>{item.correct}/{item.total}, {percent(item.percentage ?? 0)} on {day(item.completedAt)}</p></div><Link className="button--secondary" href="/youth">Play more</Link></li>)}</ul>
+        ) : <div className={styles.empty}><p style={{ marginTop: 0 }}>Test your Bible knowledge against the clock. Some quizzes have prizes.</p><Link className="button--secondary" href="/youth">Go to the Youth Hub</Link></div>}
+      </section>
 
-    return () => { cancelled = true; };
-  }, [authState, refresh]);
+      <section className={styles.block}>
+        <div className={styles.blockHead}><h2>Membership</h2>{data.memberships?.length ? <Link className="text-link" href="/account/subscriptions">See history</Link> : null}</div>
+        {data.memberships === null ? missing : (
+          <ul className={styles.records}>
+            <li>
+              <div><h3>{membership?.plan?.name ?? "You are not a member yet"}</h3><p>{membership ? (membership.endsAt ? `Active until ${day(membership.endsAt)}` : "Active") : "Members can read every book in the member library."}</p></div>
+              {membership ? null : <button className="button--secondary" onClick={() => setJoining(true)} type="button">See plans</button>}
+            </li>
+          </ul>
+        )}
+      </section>
 
-  if (authState !== "authenticated") return <div className="surface-panel" aria-busy="true"><p>Checking your account…</p></div>;
-  if (!account) return <div className="surface-panel" aria-busy="true"><p>Loading your account…</p></div>;
-  return <><section className="surface-panel"><p className="eyebrow">Signed in</p><h2 style={{ marginTop: 0 }}>{account.name}</h2><p>{account.email}{account.phone ? `${account.email ? " · " : ""}${account.phone}` : ""}{account.country ? ` · ${account.country}` : ""}</p><p><Link className="text-link" href="/account/profile">Edit profile →</Link></p><button className="button--secondary" onClick={() => void signOut().then(() => router.replace("/"))} type="button">Sign out</button></section><div className="grid-3" style={{ marginTop: 28 }}><section className="surface-panel"><p className="eyebrow">Library</p><h2 style={{ marginTop: 0 }}>Your books</h2>{unavailablePanels.has("library") ? <p role="status">{panelUnavailableMessage}</p> : library.length ? <ul style={{ paddingLeft: 20 }}>{library.map((book) => <li key={book.id}><Link className="text-link" href={`/books/${book.slug}/read${book.formats?.some((format) => format.kind === "flipbook" && format.isAvailable) ? "?format=flipbook" : ""}`}>{book.title}</Link></li>)}</ul> : <p>No verified books yet. Completed purchases and an active subscription appear here.</p>}<Link className="text-link" href="/account/library">Open library →</Link></section><section className="surface-panel"><p className="eyebrow">Membership</p><h2 style={{ marginTop: 0 }}>Your plan</h2>{unavailablePanels.has("membership") ? <p role="status">{panelUnavailableMessage}</p> : memberships.length ? <ul style={{ paddingLeft: 20 }}>{memberships.map((membership) => <li key={membership.id}>{membership.plan?.name ?? "Membership"} · {membership.status}{membership.endsAt ? ` · ends ${new Intl.DateTimeFormat("en", { dateStyle: "medium" }).format(new Date(membership.endsAt))}` : ""}</li>)}</ul> : <p>You do not have a membership yet.</p>}<Link className="text-link" href="/account/subscriptions">View memberships →</Link></section><section className="surface-panel"><p className="eyebrow">Events</p><h2 style={{ marginTop: 0 }}>Registrations</h2>{unavailablePanels.has("registrations") ? <p role="status">{panelUnavailableMessage}</p> : registrations.length ? <ul style={{ paddingLeft: 20 }}>{registrations.map((registration) => <li key={registration.id}>{registration.event?.title ?? "Event"} · {registration.status} · {registration.confirmationCode}</li>)}</ul> : <p>No event registrations yet.</p>}<Link className="text-link" href="/events">Explore events →</Link></section></div></>;
+      <section className={styles.block}>
+        <div className={styles.blockHead}><h2>Your events</h2><Link className="text-link" href="/events">All events</Link></div>
+        {data.registrations === null ? missing : upcoming.length ? (
+          <ul className={styles.records}>
+            {upcoming.map((item) => {
+              const when = item.event?.startsAt ? eventWhen(item.event.startsAt) : null;
+              const status = item.paymentStatus === "pending" ? { label: "Waiting for payment", tone: "waiting" } : statusOf(item.status, { pending: "Waiting for confirmation" });
+              return (
+                <li key={item.id}>
+                  <div>
+                    <h3>{item.event?.title}</h3>
+                    {when ? <p>{[when.date, when.time.toLowerCase()].filter(Boolean).join(", ")}</p> : null}
+                    <p>Code <strong>{item.confirmationCode}</strong> for {item.attendeeCount === 1 ? "1 person" : `${item.attendeeCount} people`}</p>
+                    <p><span className={styles.status} data-tone={status.tone}>{status.label}</span></p>
+                  </div>
+                  <Link className="button--secondary" href={`/events/${item.event?.slug}`}>Event details</Link>
+                </li>
+              );
+            })}
+          </ul>
+        ) : <div className={styles.empty}><p style={{ margin: 0 }}>When you register for an event, your code is kept here.</p></div>}
+      </section>
+      <MembershipDialog onActive={() => void load()} onClose={() => setJoining(false)} open={joining} />
+    </>
+  );
 }

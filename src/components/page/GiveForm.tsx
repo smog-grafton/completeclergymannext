@@ -1,23 +1,65 @@
 "use client";
 
-import { useState } from "react";
-import { PaymentCheckout } from "@/components/page/PaymentCheckout";
+import { useState, type FormEvent } from "react";
+import { useAccountAuth } from "@/components/account/AccountAuthProvider";
+import { PaymentDialog } from "@/components/page/PaymentDialog";
+import type { PaymentCheckoutProps } from "@/components/page/PaymentCheckout";
+import { clearErrorOnInput, Field } from "@/components/ui/Field";
+import styles from "./give.module.css";
 
-interface GivingAmount { amount: number; currency: string; }
-type Donor = { name?: string; email: string; phone?: string; frequency: "one_time" | "monthly"; isAnonymous?: boolean };
+const minimum = 500;
 
-export function GiveForm({ suggestedAmounts, currency = "UGX" }: { suggestedAmounts: GivingAmount[]; currency?: string }) {
-  const [amount, setAmount] = useState(suggestedAmounts[1]?.amount ?? 50000);
+export function GiveForm({ suggestedAmounts, currency = "UGX" }: { suggestedAmounts: Array<{ amount: number; currency: string }>; currency?: string }) {
+  const { user } = useAccountAuth();
+  const [amount, setAmount] = useState(suggestedAmounts[1]?.amount ?? suggestedAmounts[0]?.amount ?? 50000);
   const [frequency, setFrequency] = useState<"one_time" | "monthly">("one_time");
-  const [donor, setDonor] = useState<Donor | null>(null);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [gift, setGift] = useState<PaymentCheckoutProps["donation"]>();
   const format = (value: number) => new Intl.NumberFormat("en-UG", { style: "currency", currency, maximumFractionDigits: 0 }).format(value);
 
-  function submit(event: React.FormEvent<HTMLFormElement>) {
+  function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    setDonor({ name: String(form.get("name") ?? "") || undefined, email: String(form.get("email") ?? ""), phone: String(form.get("phone") ?? "") || undefined, frequency, isAnonymous: form.get("anonymous") === "on" });
+    const text = (name: string) => String(form.get(name) ?? "").trim();
+    const missing: Record<string, string> = {};
+    if (amount < minimum) missing.amount = `Enter ${format(minimum)} or more.`;
+    if (!/^\S+@\S+\.\S+$/.test(text("email"))) missing.email = "Enter your email address.";
+    setErrors(missing);
+    if (Object.keys(missing).length) return event.currentTarget.querySelector<HTMLInputElement>(`[name="${Object.keys(missing)[0]}"]`)?.focus();
+    setGift({ name: text("name") || undefined, email: text("email"), phone: user?.phone ?? undefined, frequency, isAnonymous: form.get("anonymous") === "on" });
   }
 
-  if (donor) return <PaymentCheckout kind="donation" title="Your giving" amount={amount} currency={currency} donation={donor} />;
-  return <form className="surface-panel" onSubmit={submit}><p className="eyebrow">Choose an amount</p><div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginBottom: 16 }}>{suggestedAmounts.map((suggestion) => <button key={suggestion.amount} className={amount === suggestion.amount ? "button" : "button--secondary"} type="button" onClick={() => setAmount(suggestion.amount)}>{format(suggestion.amount)}</button>)}</div><div className="form-grid"><div className="form-field"><label className="field-label" htmlFor="gift-amount">Custom amount ({currency})</label><input className="field" id="gift-amount" min="500" value={amount} type="number" onChange={(event) => setAmount(Number(event.target.value) || 0)} required /></div><fieldset className="form-field" style={{ border: 0, margin: 0, padding: 0 }}><legend className="field-label">Frequency</legend><label style={{ marginRight: 18 }}><input name="frequency" type="radio" checked={frequency === "one_time"} onChange={() => setFrequency("one_time")} /> One-time</label><label><input name="frequency" type="radio" checked={frequency === "monthly"} onChange={() => setFrequency("monthly")} /> Monthly</label></fieldset><div className="form-field"><label className="field-label" htmlFor="gift-name">Name</label><input className="field" id="gift-name" name="name" autoComplete="name" /></div><div className="form-field"><label className="field-label" htmlFor="gift-email">Email address</label><input className="field" id="gift-email" name="email" type="email" autoComplete="email" required /></div><div className="form-field"><label className="field-label" htmlFor="gift-phone">Phone number</label><input className="field" id="gift-phone" name="phone" type="tel" autoComplete="tel" /></div><div className="form-field form-field--full"><label><input name="anonymous" type="checkbox" /> Give anonymously in any future donor listing</label></div></div><div className="notice" style={{ marginTop: 24 }}>You will choose a secure provider next. We never collect card details on this page.</div><button className="button" type="submit" style={{ marginTop: 24 }}>Continue with {format(amount)}</button></form>;
+  return (
+    <>
+      <form className={`surface-panel surface-panel--form ${styles.form}`} key={user?.id ?? "guest"} noValidate onInput={clearErrorOnInput(setErrors)} onSubmit={submit}>
+        <fieldset>
+          <legend>How much would you like to give?</legend>
+          <div className={styles.amounts}>
+            {suggestedAmounts.map((item) => (
+              <label key={item.amount}><input checked={amount === item.amount} name="suggested" onChange={() => setAmount(item.amount)} type="radio" /><span>{format(item.amount)}</span></label>
+            ))}
+          </div>
+          <Field error={errors.amount} inputMode="numeric" label={`Or another amount (${currency})`} min={minimum} name="amount" onChange={(event) => setAmount(Number(event.target.value))} type="number" value={amount || ""} />
+        </fieldset>
+        <fieldset>
+          <legend>How often?</legend>
+          <div className={styles.amounts}>
+            <label><input checked={frequency === "one_time"} name="frequency" onChange={() => setFrequency("one_time")} type="radio" /><span>Once</span></label>
+            <label><input checked={frequency === "monthly"} name="frequency" onChange={() => setFrequency("monthly")} type="radio" /><span>Every month</span></label>
+          </div>
+          {frequency === "monthly" ? <p className="field-help">We never charge you automatically. You pay the first gift now and choose each month whether to give again.</p> : null}
+        </fieldset>
+        <fieldset>
+          <legend>Your details</legend>
+          <div className="form-grid">
+            <Field autoComplete="name" defaultValue={user?.name} full={false} label="Name (optional)" name="name" />
+            <Field autoComplete="email" defaultValue={user?.email ?? ""} error={errors.email} full={false} label="Email address" name="email" type="email" />
+          </div>
+          <label className="check-field" style={{ marginTop: "1rem" }}><input name="anonymous" type="checkbox" /><span>Do not show my name if donors are ever listed.</span></label>
+        </fieldset>
+        <button className="button" type="submit">Give {format(amount || 0)}</button>
+      </form>
+      <PaymentDialog amount={amount} currency={currency} donation={gift} heading="Complete your gift" kind="donation" onClose={() => setGift(undefined)} open={Boolean(gift)} title={frequency === "monthly" ? "First monthly gift" : "Your gift"} />
+    </>
+  );
 }

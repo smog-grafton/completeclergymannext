@@ -34,7 +34,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const entry = (path: string, lastModified?: string) => ({ url: base + path, lastModified: lastModified ? new Date(lastModified) : new Date() });
 
   return [
-    entry("/"), entry("/about"), entry("/articles"), entry("/messages"), entry("/books"), entry("/podcasts"), entry("/ask-the-clergy"), entry("/events"), entry("/prayer-wall"), entry("/give"),
+    entry("/"), entry("/about"), entry("/articles"), entry("/messages"), entry("/books"), entry("/podcasts"), entry("/ask-the-clergy"), entry("/events"), entry("/youth"), entry("/prayer-wall"), entry("/give"),
     ...(about?.sectionSubnav ?? []).filter((page) => page.href !== "/about").map((page) => entry(page.href)),
     ...articles.data.map((article) => entry("/articles/" + article.slug, article.updatedAt)),
     ...messages.data.map((message) => entry("/messages/" + message.slug, message.updatedAt)),

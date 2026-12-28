@@ -1,8 +1,10 @@
 "use client";
 
-import Link from "next/link";
-import { useEffect, useState } from "react";
-import { accountJson } from "@/lib/accountApi";
+import { useEffect, useRef, useState } from "react";
+import { accessToken, accountJson } from "@/lib/accountApi";
+import { useAccountAuth } from "@/components/account/AccountAuthProvider";
+import { useAuthDialog } from "@/components/account/AuthDialog";
+import { MembershipDialog } from "@/components/page/SubscriptionPlans";
 import { CustomAudioPlayer } from "./CustomAudioPlayer";
 import { CustomVideoPlayer } from "./CustomVideoPlayer";
 import { ProviderPlayer } from "./ProviderPlayer";
@@ -13,6 +15,13 @@ import type {
   PlaybackSource,
 } from "./types";
 import styles from "./media-player.module.css";
+
+/** The number in "1080p", "2160" or "HD 720", used to order the choices. */
+const height = (source: PlaybackSource) => Number(/\d{3,4}/.exec(`${source.quality ?? ""} ${source.label ?? ""}`)?.[0] ?? 0);
+
+const qualityName = (source: PlaybackSource) => (height(source) ? `${height(source)}p` : source.quality || source.label || "Standard");
+
+const sameTab = (a: PlaybackSource, b: PlaybackSource) => a.kind === b.kind && Boolean(a.isPreview) === Boolean(b.isPreview);
 
 interface Props {
   manifestEndpoint?: string;
@@ -49,8 +58,18 @@ export function MediaPlaybackGate({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [attempt, retry] = useState(0);
+  const [joining, setJoining] = useState(false);
+  const loadedSignedIn = useRef(false);
   const { pause } = useAudioPlayback();
+  const { state } = useAccountAuth();
+  const openAuth = useAuthDialog();
+  const locked = Boolean(manifest?.locked);
   useEffect(() => {
+    // Signing in anywhere on the page unlocks what the account can open.
+    if (state === "authenticated" && locked && !loadedSignedIn.current) retry((n) => n + 1);
+  }, [locked, state]);
+  useEffect(() => {
+    loadedSignedIn.current = accessToken() !== null;
     const abort = new AbortController();
     const timeout = setTimeout(() => abort.abort(), 20000);
     let alive = true;
@@ -84,7 +103,7 @@ export function MediaPlaybackGate({
       } catch {
         if (alive)
           setError(
-            "We couldn’t open this recording. Check your connection or sign in again.",
+            "We couldn’t open this recording. Check your connection, then try again.",
           );
       } finally {
         clearTimeout(timeout);
@@ -118,51 +137,43 @@ export function MediaPlaybackGate({
         </div>
       </section>
     );
-  const choices = manifest?.sources ?? [];
-  const source =
-    choices.find((s) => s.id === (selected ?? sourceId)) ??
-    choices.find((s) => !s.isPreview && s.kind === kind) ??
-    choices[0];
-  const src = source?.streamUrl ?? source?.url;
-  const label = (s: PlaybackSource) => {
-    const action = s.kind === "audio" ? "Listen" : "Watch";
-    const name = s.isPreview
-      ? s.kind === "audio"
-        ? "Listen to preview"
-        : "Watch preview"
-      : action;
-    return choices.filter(
-      (o) => o.kind === s.kind && o.isPreview === s.isPreview,
-    ).length > 1
-      ? name + " · " + (s.quality || s.label || s.provider || s.id)
-      : name;
+  // Several uploads can share one quality. Visitors only need one of each.
+  const choices = (manifest?.sources ?? []).filter((item, index, all) => all.findIndex((other) => sameTab(other, item) && (other.provider ?? "") === (item.provider ?? "") && qualityName(other) === qualityName(item)) === index);
+  const tabs = choices.filter((item, index) => choices.findIndex((other) => sameTab(other, item)) === index);
+  // Up to 720p looks right in this player and spares mobile data.
+  const suggested = (tab: PlaybackSource) => {
+    const group = choices.filter((item) => sameTab(item, tab)).sort((a, b) => height(b) - height(a));
+    return group.find((item) => height(item) > 0 && height(item) <= 720) ?? group[0] ?? tab;
   };
+  const firstTab = tabs.find((item) => !item.isPreview && item.kind === kind) ?? tabs[0];
+  const source = (manifest?.sources ?? []).find((item) => item.id === (selected ?? sourceId)) ?? (firstTab ? suggested(firstTab) : undefined);
+  const qualities = source ? choices.filter((item) => sameTab(item, source)).sort((a, b) => height(b) - height(a)) : [];
+  const src = source?.streamUrl ?? source?.url;
+  const label = (item: PlaybackSource) => (item.isPreview ? "Preview" : item.kind === "audio" ? "Listen" : "Watch") + (item.isPreview && tabs.filter((other) => other.isPreview).length > 1 ? (item.kind === "audio" ? " (audio)" : " (video)") : "");
+  const change = (id: number) => { if (source?.id !== id) { pause(); select(id); } };
+  const offer = locked ? onManifest?.(content) : null;
   return (
     <section className={classes} aria-label={title}>
-      {choices.length > 1 && (
-        <div
-          className={styles.editions}
-          role="group"
-          aria-label="Available recordings"
-        >
-          {choices.map((s) => (
-            <button
-              type="button"
-              key={s.id}
-              aria-pressed={source?.id === s.id}
-              onClick={() => {
-                if (source.id !== s.id) {
-                  pause();
-                  select(s.id);
-                }
-              }}
-            >
-              {label(s)}
-            </button>
-          ))}
+      {tabs.length > 1 || qualities.length > 1 ? (
+        <div className={styles.editions}>
+          {tabs.length > 1 ? (
+            <div aria-label="Listen or watch" role="group">
+              {tabs.map((tab) => (
+                <button aria-pressed={Boolean(source && sameTab(source, tab))} key={tab.id} onClick={() => { if (!source || !sameTab(source, tab)) change(suggested(tab).id); }} type="button">{label(tab)}</button>
+              ))}
+            </div>
+          ) : null}
+          {source && qualities.length > 1 ? (
+            <label>
+              Quality{" "}
+              <select onChange={(event) => change(Number(event.target.value))} value={qualities.find((item) => qualityName(item) === qualityName(source))?.id}>
+                {qualities.map((item) => <option key={item.id} value={item.id}>{qualityName(item)}</option>)}
+              </select>
+            </label>
+          ) : null}
         </div>
-      )}
-      {source?.isPreview && <p className={styles.lockEyebrow}>Preview</p>}
+      ) : null}
+      {source?.isPreview && <p className={styles.previewNote}>This is a preview.</p>}
       {source &&
         (source.providerId &&
         ["youtube", "vimeo"].includes(source.provider ?? "") ? (
@@ -219,36 +230,14 @@ export function MediaPlaybackGate({
       )}
       {manifest?.locked && (
         <div className={styles.locked}>
-          <p className={styles.lockEyebrow}>Full recording</p>
-          <h2>
-            {manifest.requiresAuthentication
-              ? "Sign in to continue"
-              : "Access required"}
-          </h2>
+          <h2>{manifest.requiresAuthentication ? "Sign in to play the full recording" : "Get the full recording"}</h2>
           <p>{manifest.reason}</p>
           <div className={styles.lockActions}>
-            {manifest.requiresAuthentication && (
-              <Link
-                className="button"
-                href={
-                  "/login?next=" +
-                  encodeURIComponent(
-                    typeof window === "undefined"
-                      ? "/"
-                      : window.location.pathname,
-                  )
-                }
-              >
-                Sign in
-              </Link>
-            )}
-            {manifest.accessType !== "purchase" && (
-              <Link className="button--secondary" href="/subscriptions">
-                View memberships
-              </Link>
-            )}
+            {offer}
+            {manifest.accessType !== "purchase" ? <button className={offer ? "button--secondary" : "button"} onClick={() => setJoining(true)} type="button">See membership plans</button> : null}
+            {manifest.requiresAuthentication ? <button className="button--secondary" onClick={() => openAuth({ reason: "Sign in to play this recording." })} type="button">Sign in</button> : null}
           </div>
-          {onManifest?.(content)}
+          <MembershipDialog onActive={reload} onClose={() => setJoining(false)} open={joining} reason="Members can play this recording and open the member library." />
         </div>
       )}
     </section>

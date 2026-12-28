@@ -1,5 +1,25 @@
+import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
-import { SubmissionForm } from "@/components/page/SubmissionForm";
-import { PageIntro } from "@/components/page/PageIntro";
+import { EventRegistrationForm } from "@/components/page/EventRegistration";
 import { contentRepository } from "@/lib/data";
-export default async function EventRegistrationPage({ params }: { params: Promise<{ slug: string }> }) { const event = await contentRepository.getEventBySlug((await params).slug); if (!event) notFound(); if (!event.registrationOpen) return <section className="page page--muted"><div className="content-width"><PageIntro eyebrow="Event registration" title={event.title} description="Online registration is not open for this event." /></div></section>; const ticketNote = event.ticketSalesEnabled ? ` Tickets are ${event.price ? `${event.price.amount} ${event.price.currency} each` : "paid"}; after reserving, the event team will send the payment steps.` : "Your registration is sent for confirmation."; return <section className="page page--muted"><div className="content-width" style={{ maxWidth: 900 }}><PageIntro eyebrow="Event registration" title={event.title} description={`Reserve a place for this gathering.${ticketNote}`} /><div className="surface-panel"><SubmissionForm apiPath={"/events/" + event.id + "/registrations"} submitLabel={event.ticketSalesEnabled ? "Reserve ticket(s)" : "Register interest"} successMessage={event.ticketSalesEnabled ? `Your ticket reservation for ${event.title} has been recorded. ${event.ticketInstructions ?? "The event team will send payment instructions."}` : `Your registration for ${event.title} has been received. Check your email for confirmation details.`} fields={[{ name: "name", label: "Full name", required: true }, { name: "email", label: "Email address", type: "email", required: true }, { name: "phone", label: "Phone", type: "tel" }, { name: "attendee_count", label: "Number of attendees", type: "number", required: true }]} /></div></div></section>; }
+import { eventSummary } from "@/lib/eventSummary";
+
+export const metadata: Metadata = { title: "Event registration", robots: { index: false } };
+
+export default async function EventRegistrationPage({ params }: { params: Promise<{ slug: string }> }) {
+  const event = await contentRepository.getEventBySlug((await params).slug);
+  if (!event) notFound();
+  const summary = eventSummary(event);
+  const full = summary.placesLeft === 0;
+  return (
+    <section className="page page--muted">
+      <div className="content-width" style={{ maxWidth: 620 }}>
+        <header className="page-intro page-intro--compact"><h1>{event.title}</h1><p>{[summary.when, summary.where].filter(Boolean).join(". ")}</p></header>
+        <div className="surface-panel surface-panel--form">
+          {summary.registrationOpen && !full ? <EventRegistrationForm event={summary} /> : <p style={{ margin: 0 }}>{full ? "This event is full." : "Registration is closed for this event."} <Link className="inline-link" href="/events">See other events</Link></p>}
+        </div>
+      </div>
+    </section>
+  );
+}
