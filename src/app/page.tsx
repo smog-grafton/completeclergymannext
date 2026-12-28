@@ -10,7 +10,7 @@ import podcastStyles from "@/components/page/podcasts.module.css";
 import { PageIntro, SectionHeading } from "@/components/page/PageIntro";
 import { HomepageSectionStatus } from "@/components/page/HomepageSectionStatus";
 import { recentToEditorialResource, toArticleResource } from "@/components/page/adapters";
-import { openToAllFirst } from "@/components/quiz/format";
+import { currentQuiz } from "@/components/quiz/format";
 import { QuizBand } from "@/components/quiz/QuizBand";
 import { contentRepository } from "@/lib/data";
 import { loadHomepageSection } from "@/lib/homepageSections";
@@ -47,8 +47,7 @@ export default async function HomePage() {
   const otherPodcasts = podcasts.data.filter((podcast) => podcast !== featuredPodcast).slice(0, 2);
   const featuredQuestion = questions.data[0];
   const featuredEvent = events.data[0];
-  const quizzes = quizzesResult.ok ? openToAllFirst(quizzesResult.data) : [];
-  const quiz = quizzes.find((item) => item.stage === "open") ?? quizzes.find((item) => item.stage === "upcoming");
+  const quiz = quizzesResult.ok ? currentQuiz(quizzesResult.data) : undefined;
 
   return <>
     <section className="page" style={{ paddingTop: 44 }}><div className="content-width">{featured ? <FeaturedStory story={toArticleResource(featured)} priority /> : <PageIntro eyebrow="The Complete Clergyman" title="Resources for faithful ministry" description="Thoughtful reading, listening, and fellowship for the work of serving Christ and his church." />}</div></section>

@@ -58,9 +58,12 @@ function isCurrentPath(href: string, pathname: string | null) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-function HeaderLink({ item, pathname }: { item: NavigationItem; pathname: string | null }) {
+/** These keep their place in the bar when it gets narrow. The menu always lists everything. */
+const alwaysInBar = new Set(["/youth", "/give"]);
+
+function HeaderLink({ item, optional = false, pathname }: { item: NavigationItem; optional?: boolean; pathname: string | null }) {
   const active = isCurrentPath(item.href, pathname);
-  const className = [styles.navLink, active ? styles.navLinkActive : ""].filter(Boolean).join(" ");
+  const className = [styles.navLink, active ? styles.navLinkActive : "", optional ? styles.navLinkOptional : ""].filter(Boolean).join(" ");
 
   if (item.external) {
     return (
@@ -116,7 +119,8 @@ export function SiteHeader({
   const resolvedDrawerContent = drawerContent ?? sideNavigation;
   const beforeFeatures = resolvedPrimaryNavigation.slice(0, featurePosition);
   const afterFeatures = resolvedPrimaryNavigation.slice(featurePosition);
-  const featuresAreActive = featureItems.some((item) => isCurrentPath(item.href, pathname));
+  // A page with its own link in the bar should not light up Features as well.
+  const featuresAreActive = featureItems.some((item) => isCurrentPath(item.href, pathname)) && !resolvedPrimaryNavigation.some((item) => isCurrentPath(item.href, pathname));
 
   const closeFeatures = (returnFocus = false) => {
     setIsFeaturesOpen(false);
@@ -282,7 +286,7 @@ export function SiteHeader({
               </div>
             ) : null}
             {afterFeatures.map((item) => (
-              <HeaderLink item={item} key={item.id} pathname={pathname} />
+              <HeaderLink item={item} key={item.id} optional={!alwaysInBar.has(item.href)} pathname={pathname} />
             ))}
           </nav>
 

@@ -20,6 +20,12 @@ export function quizLength(quiz: Pick<QuizSummary, "questionCount" | "secondsPer
 /** Quizzes anybody can play come before the ones for members. */
 export const openToAllFirst = (quizzes: QuizSummary[]) => [...quizzes].sort((a, b) => Number(a.requiresMembership) - Number(b.requiresMembership));
 
+/** The one to point visitors at: open now, or else the next to open. */
+export function currentQuiz(quizzes: QuizSummary[]) {
+  const ordered = openToAllFirst(quizzes);
+  return ordered.find((quiz) => quiz.stage === "open") ?? ordered.find((quiz) => quiz.stage === "upcoming");
+}
+
 export function awardStatus(award: QuizAward): string {
   return {
     choosing: "Choose your gift",

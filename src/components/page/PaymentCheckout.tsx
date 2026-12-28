@@ -7,6 +7,7 @@ import { AccountApiError, accountJson } from "@/lib/accountApi";
 import { useAccountAuth } from "@/components/account/AccountAuthProvider";
 import { useAuthDialog } from "@/components/account/AuthDialog";
 import { Field } from "@/components/ui/Field";
+import { PaymentMarks } from "./PaymentMarks";
 import styles from "./payment.module.css";
 
 type Method = "mobile_money" | "card";
@@ -71,7 +72,7 @@ function toChoices(gateways: Gateway[]): Choice[] {
     id: `${gateway.code}:${method}`,
     gateway: gateway.code,
     method,
-    label: method === "card" ? "Card" : gateway.code === "iotec" ? "Mobile Money" : "Mobile Money with Flutterwave",
+    label: method === "card" ? "Pay by card" : gateway.code === "iotec" ? "Pay via Mobile Money" : "Mobile Money with Flutterwave",
     hint: method === "card" ? "Visa or Mastercard, through Flutterwave" : gateway.code === "iotec" ? "MTN or Airtel. You approve it on your phone" : "MTN or Airtel, in a separate window",
   })));
   // The phone prompt needs the fewest steps, so it comes first.
@@ -263,6 +264,7 @@ export function PaymentCheckout({ kind, slug, title, amount, currency, donation,
             <label key={option.id}>
               <input checked={choice?.id === option.id} name="payment-choice" onChange={() => setChosen(option.id)} type="radio" />
               <span><strong>{option.label}</strong><small>{option.hint}</small></span>
+              <PaymentMarks method={option.method} />
             </label>
           ))}
         </fieldset>

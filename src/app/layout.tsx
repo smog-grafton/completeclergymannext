@@ -186,13 +186,23 @@ export default async function RootLayout({
                     emptyMessage:
                       "Begin with a title, topic, or ministry question.",
                     noResultsMessage: "No resources match that search yet.",
-                    items: searchResults.map((result) => ({
-                      id: `${result.type}-${result.id}`,
-                      title: result.title,
-                      href: result.href,
-                      type: result.type.replaceAll("-", " "),
-                      excerpt: result.excerpt,
-                    })),
+                    items: [
+                      {
+                        id: "bible-quiz",
+                        title: "Bible Quiz",
+                        href: "/youth",
+                        type: "quiz",
+                        excerpt: "Play timed Bible quizzes, learn as you go and win gifts.",
+                        keywords: ["quizzes", "kids", "children", "students", "youth", "game", "prize"],
+                      },
+                      ...searchResults.map((result) => ({
+                        id: `${result.type}-${result.id}`,
+                        title: result.title,
+                        href: result.href,
+                        type: result.type.replaceAll("-", " "),
+                        excerpt: result.excerpt,
+                      })),
+                    ],
                   }}
                 />
               }

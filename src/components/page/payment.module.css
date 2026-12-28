@@ -27,6 +27,11 @@
 .choices label:has(input:checked) { background: #fbf3f5; border-color: var(--brand-burgundy); z-index: 1; }
 .choices label:has(input:focus-visible) { outline: 2px solid var(--brand-burgundy); outline-offset: 2px; z-index: 2; }
 .choices input { accent-color: var(--brand-burgundy); flex: none; height: 1.2rem; margin: 0; outline: 0; width: 1.2rem; }
+.choices strong { display: block; }
+.marks { display: flex; flex: none; gap: 0.35rem; margin-left: auto; }
+.marks i { border: 1px solid var(--border); display: block; height: 1.75rem; overflow: hidden; width: 2.8rem; }
+.marks svg { display: block; height: 100%; width: 100%; }
+@media (max-width: 420px) { .marks i { height: 1.4rem; width: 2.2rem; } }
 .choices small { color: var(--ink-soft); display: block; font-size: 0.9rem; }
 
 .waiting { align-items: center; display: flex; gap: 1rem; }
