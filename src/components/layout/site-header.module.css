@@ -556,6 +556,7 @@
 }
 
 .drawer {
+  --drawer-gutter: clamp(1.35rem, 2.6vw, 2.35rem);
   background: var(--header-dark, #242424);
   bottom: 0;
   color: #f4f1eb;
@@ -563,7 +564,7 @@
   flex-direction: column;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 1.45rem clamp(1.35rem, 2.6vw, 2.35rem) 1.8rem;
+  padding: 1.45rem var(--drawer-gutter) 1.8rem;
   position: fixed;
   right: 0;
   top: 0;
@@ -600,8 +601,7 @@
 }
 
 .drawerPrimaryNav,
-.drawerFeatureNav,
-.drawerUtilityNav {
+.drawerFeatureNav {
   display: grid;
 }
 
@@ -638,11 +638,124 @@
   outline-offset: 4px;
 }
 
+/* The brand burgundy marks this as the menu's most important destination. */
+.drawerMinistry {
+  background: var(--brand-burgundy-dark, #760026);
+  color: #fff;
+  margin: 1.4rem calc(-1 * var(--drawer-gutter)) 0;
+  padding: 1.6rem var(--drawer-gutter) 1.7rem;
+}
+
+.drawerMinistryHeading {
+  font-family: var(--heading-font, Georgia, serif);
+  font-size: 1.4rem;
+  font-weight: 400;
+  letter-spacing: -0.025em;
+  line-height: 1.25;
+  margin: 0;
+  text-wrap: balance;
+}
+
+.drawerMinistryMission {
+  color: rgba(255, 255, 255, 0.86);
+  font-size: 0.88rem;
+  line-height: 1.55;
+  margin: 0.6rem 0 0;
+}
+
+.drawerMinistryRows {
+  border-top: 1px solid rgba(255, 255, 255, 0.24);
+  /* Rules and highlights reach the panel edges; the text keeps its alignment. */
+  margin: 1.15rem calc(-1 * var(--drawer-gutter)) 0;
+}
+
+.drawerMinistryRow {
+  align-items: center;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.24);
+  color: #fff;
+  column-gap: 1rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  padding: 0.85rem var(--drawer-gutter);
+  text-decoration: none;
+  transition: background-color 160ms ease;
+}
+
+.drawerMinistryRow span {
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.drawerMinistryRow small {
+  color: rgba(255, 255, 255, 0.86);
+  font-size: 0.8rem;
+  grid-column: 1;
+  line-height: 1.45;
+  margin-top: 0.15rem;
+}
+
+.drawerMinistryArrow {
+  color: #e6bf59;
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  transition: transform 160ms ease;
+}
+
+.drawerMinistryShortcuts {
+  display: grid;
+  gap: 0.5rem;
+  grid-template-columns: repeat(auto-fit, minmax(5.25rem, 1fr));
+  margin-top: 1.15rem;
+}
+
+.drawerMinistryShortcut {
+  align-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  color: #fff;
+  display: flex;
+  font-size: 0.92rem;
+  font-weight: 600;
+  justify-content: center;
+  line-height: 1.2;
+  min-height: 2.75rem;
+  padding: 0.5rem;
+  text-align: center;
+  text-decoration: none;
+  transition: background-color 160ms ease, border-color 160ms ease;
+}
+
+.drawerMinistryRow:active,
+.drawerMinistryRow:focus-visible,
+.drawerMinistryShortcut:active,
+.drawerMinistryShortcut:focus-visible {
+  background: rgba(255, 255, 255, 0.13);
+}
+
+.drawerMinistryRow:focus-visible,
+.drawerMinistryShortcut:focus-visible {
+  outline: 2px solid #e6bf59;
+  outline-offset: -2px;
+}
+
+/* Hover is limited to real pointers so a tap never leaves a link highlighted. */
+@media (hover: hover) {
+  .drawerMinistryRow:hover,
+  .drawerMinistryShortcut:hover {
+    background: rgba(255, 255, 255, 0.13);
+  }
+
+  .drawerMinistryShortcut:hover {
+    border-color: #e6bf59;
+  }
+
+  .drawerMinistryRow:hover .drawerMinistryArrow {
+    transform: translateX(0.25rem);
+  }
+}
+
 .drawerFeatureSection {
-  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
-  border-top: 1px solid rgba(255, 255, 255, 0.12);
-  margin: 1.7rem calc(-1 * clamp(1.35rem, 2.6vw, 2.35rem)) 0;
-  padding: 1.4rem clamp(1.35rem, 2.6vw, 2.35rem) 1.5rem;
+  padding-top: 1.6rem;
 }
 
 .drawerSectionLabel {
@@ -656,58 +769,6 @@
 
 .drawerFeatureNav .drawerLink {
   font-size: 1rem;
-}
-
-.drawerLower {
-  display: grid;
-  gap: 1.5rem;
-  margin-top: auto;
-  padding-top: 1.75rem;
-}
-
-.drawerMission {
-  color: rgba(255, 255, 255, 0.72);
-  font-size: 0.86rem;
-  line-height: 1.58;
-}
-
-.drawerMission p {
-  color: var(--brand-gold, #c48b00);
-  font-size: 0.66rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  margin: 0 0 0.55rem;
-  text-transform: uppercase;
-}
-
-.drawerMission span {
-  display: block;
-}
-
-.drawerUtilityNav {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-.drawerUtilityNav .drawerLink {
-  border: 1px solid rgba(255, 255, 255, 0.42);
-  font-size: 0.65rem;
-  letter-spacing: 0.12em;
-  min-height: 2.2rem;
-  padding: 0.65rem 0.35rem;
-  place-items: center;
-  text-align: center;
-  text-transform: uppercase;
-}
-
-.drawerUtilityNav .drawerLink + .drawerLink {
-  border-left: 0;
-}
-
-.drawerUtilityNav .drawerLink:hover,
-.drawerUtilityNav .drawerLink:focus-visible {
-  background: #fff;
-  color: var(--header-dark, #242424);
-  outline-offset: 2px;
 }
 
 @media (max-width: 1100px) {
@@ -749,13 +810,9 @@
   }
 
   .drawer {
-    padding: 1.3rem clamp(1.25rem, 6vw, 2.2rem) 1.55rem;
+    --drawer-gutter: clamp(1.25rem, 6vw, 2.2rem);
+    padding-block: 1.3rem 1.55rem;
     width: 100vw;
-  }
-
-  .drawerFeatureSection {
-    margin-inline: calc(-1 * clamp(1.25rem, 6vw, 2.2rem));
-    padding-inline: clamp(1.25rem, 6vw, 2.2rem);
   }
 }
 
@@ -841,10 +898,6 @@
     font-size: 1.28rem;
     padding-block: 0.52rem;
   }
-
-  .drawerLower {
-    margin-top: 1.5rem;
-  }
 }
 
 @media (max-width: 360px) {
@@ -862,18 +915,16 @@
   }
 
   .drawer {
-    padding-inline: 1rem;
-  }
-
-  .drawerFeatureSection {
-    margin-inline: -1rem;
-    padding-inline: 1rem;
+    --drawer-gutter: 1rem;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .drawerBackdrop,
   .drawer,
+  .drawerMinistryRow,
+  .drawerMinistryArrow,
+  .drawerMinistryShortcut,
   .featureChevron,
   .featurePanelArrow,
   .searchResultTitle {

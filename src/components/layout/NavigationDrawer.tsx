@@ -38,6 +38,63 @@ function DrawerLink({ item, onNavigate }: { item: NavigationItem; onNavigate: ()
 }
 
 /**
+ * The ministry band sits directly under the primary links. Items that carry a
+ * description become full-width rows; bare links become compact buttons, so an
+ * editor can add or remove either kind without breaking the layout.
+ */
+function MinistrySection({
+  heading,
+  items,
+  mission,
+  onNavigate,
+}: {
+  heading: string;
+  items: NavigationItem[];
+  mission?: string;
+  onNavigate: () => void;
+}) {
+  const headingId = useId();
+  const describedItems = items.filter((item) => item.description);
+  const shortcutItems = items.filter((item) => !item.description);
+
+  const renderLink = (item: NavigationItem, className: string) => (
+    <a
+      className={className}
+      href={item.href}
+      key={item.id}
+      onClick={onNavigate}
+      rel={item.external ? "noreferrer" : undefined}
+      target={item.external ? "_blank" : undefined}
+    >
+      <span>{item.label}</span>
+      {item.description ? <small>{item.description}</small> : null}
+      {item.description ? <Icon className={styles.drawerMinistryArrow} name="arrow-right" size={18} /> : null}
+    </a>
+  );
+
+  return (
+    <section aria-labelledby={headingId} className={styles.drawerMinistry}>
+      <h2 className={styles.drawerMinistryHeading} id={headingId}>{heading}</h2>
+      {mission ? <p className={styles.drawerMinistryMission}>{mission}</p> : null}
+      {items.length ? (
+        <nav aria-labelledby={headingId}>
+          {describedItems.length ? (
+            <div className={styles.drawerMinistryRows}>
+              {describedItems.map((item) => renderLink(item, styles.drawerMinistryRow))}
+            </div>
+          ) : null}
+          {shortcutItems.length ? (
+            <div className={styles.drawerMinistryShortcuts}>
+              {shortcutItems.map((item) => renderLink(item, styles.drawerMinistryShortcut))}
+            </div>
+          ) : null}
+        </nav>
+      ) : null}
+    </section>
+  );
+}
+
+/**
  * This drawer is portaled to `document.body` so it remains fixed while a
  * `.site-canvas` ancestor shifts left on desktop. See SiteHeader's CSS for
  * the deliberately non-overlay canvas movement.
@@ -200,6 +257,15 @@ export function NavigationDrawer({
           ))}
         </nav>
 
+        {content.mission || utilityItems.length ? (
+          <MinistrySection
+            heading={content.missionHeading ?? "For the work of ministry"}
+            items={utilityItems}
+            mission={content.mission}
+            onNavigate={onClose}
+          />
+        ) : null}
+
         {drawerFeatureItems.length ? (
           <section className={styles.drawerFeatureSection}>
             <p className={styles.drawerSectionLabel}>{content.featureLabel ?? "Explore resources by"}</p>
@@ -210,22 +276,6 @@ export function NavigationDrawer({
             </nav>
           </section>
         ) : null}
-
-        <div className={styles.drawerLower}>
-          {content.mission ? (
-            <div className={styles.drawerMission}>
-              {content.missionHeading ? <p>{content.missionHeading}</p> : null}
-              <span>{content.mission}</span>
-            </div>
-          ) : null}
-          {utilityItems.length ? (
-            <nav aria-label="Organisation links" className={styles.drawerUtilityNav}>
-              {utilityItems.map((item) => (
-                <DrawerLink item={item} key={item.id} onNavigate={onClose} />
-              ))}
-            </nav>
-          ) : null}
-        </div>
       </aside>
     </>,
     document.body,
